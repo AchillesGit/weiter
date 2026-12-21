@@ -1,6 +1,7 @@
 create table public.training_seed (
  id boolean primary key default true check(id),
- plan jsonb not null
+ plan jsonb not null,
+ archive jsonb not null default '[]'::jsonb check (jsonb_typeof(archive) = 'array')
 );
 alter table public.training_seed enable row level security;
 revoke all on public.training_seed from anon, authenticated;

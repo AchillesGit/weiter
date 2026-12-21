@@ -1,8 +1,8 @@
-export type Point={week?:number;date?:string;reps:number;weight:number;rir?:number;raw?:string};
-export type Exercise={id:string;day:number;order:number;name:string;prescription:string;sets:number;minReps:number;maxReps:number;progressionAt:number;rest:number;weightKind:string;history:Point[]};
+export type Point={week?:number;date?:string;reps:number;weight?:number;rir?:number;raw?:string;phase?:'5-day'|'4-day'|'app';sourceDay?:number};
+export type Exercise={id:string;day:number;order:number;name:string;prescription:string;sets:number;minReps:number;maxReps:number;progressionAt:number;rest:number;weightKind:string;history:Point[];currentExerciseId?:string};
 export type Entry={setsDone:number;status:'open'|'done'|'skipped';reps?:number;weight?:number};
 export type Workout={id:string;day:number;startedAt:string;finishedAt?:string;entries:Record<string,Entry>;order:string[];current:string};
-export type State={version:1;nextDay:number;plan:Exercise[];workouts:Workout[];activeId?:string;timer?:{end:number;label:string};};
+export type State={version:1;nextDay:number;plan:Exercise[];archive?:Exercise[];workouts:Workout[];activeId?:string;timer?:{end:number;label:string};};
 export const initial=(plan:Exercise[]):State=>({version:1,nextDay:1,plan,workouts:[]});
 export function lastPoint(s:State,id:string):Point|undefined {for(const w of [...s.workouts].reverse()){const e=w.entries[id];if(e?.weight!==undefined&&e.reps!==undefined&&e.status!=='skipped')return {weight:e.weight,reps:e.reps,date:w.startedAt};}return s.plan.find(e=>e.id===id)?.history.at(-1);}
 export function startWorkout(s:State):State {if(s.activeId)return s;const order=s.plan.filter(e=>e.day===s.nextDay).sort((a,b)=>a.order-b.order).map(e=>e.id);const w:Workout={id:crypto.randomUUID(),day:s.nextDay,startedAt:new Date().toISOString(),entries:Object.fromEntries(order.map(id=>[id,{setsDone:0,status:'open'}])),order,current:order[0]};return {...s,activeId:w.id,workouts:[...s.workouts,w]};}
@@ -13,5 +13,10 @@ export function skipExercise(s:State,defer:boolean):State{return updateWorkout(s
 export function finishWorkout(s:State):State {const w=s.workouts.find(w=>w.id===s.activeId);if(!w)return s;const updated=updateWorkout(s,w=>{for(const id of w.order){if(w.entries[id].status==='open'&&w.entries[id].setsDone===0)w.entries[id].status='skipped';}w.finishedAt=new Date().toISOString();return w;});return {...updated,activeId:undefined,timer:undefined,nextDay:w.day%4+1};}
 export const remaining=(end:number,now=Date.now())=>Math.max(0,Math.ceil((end-now)/1000));
 export const formatTime=(seconds:number)=>`${Math.floor(seconds/60)}:${String(seconds%60).padStart(2,'0')}`;
-export function timeline(s:State,id:string):Point[]{return [...(s.plan.find(e=>e.id===id)?.history??[]),...s.workouts.flatMap(w=>{const e=w.entries[id];return e?.status!=='skipped'&&e?.weight!==undefined&&e?.reps!==undefined?[{date:w.startedAt,weight:e.weight,reps:e.reps}]:[]})];}
+export function timeline(s:State,id:string):Point[]{
+ const archived=s.archive?.find(e=>e.id===id);if(archived)return archived.history;
+ const previous=(s.archive??[]).filter(e=>e.currentExerciseId===id).flatMap(e=>e.history);
+ return [...previous,...(s.plan.find(e=>e.id===id)?.history??[]).map(p=>({...p,phase:'4-day' as const})),...s.workouts.flatMap(w=>{const e=w.entries[id];return e?.status!=='skipped'&&e?.weight!==undefined&&e?.reps!==undefined?[{date:w.startedAt,weight:e.weight,reps:e.reps,phase:'app' as const}]:[]})];
+}
+export function pointLabel(p:Point){return p.week?`${p.phase==='5-day'?'5er':'4er'} · W${p.week}`:new Date(p.date!).toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit'});}
 export function validState(v:unknown):v is State {if(!v||typeof v!=='object')return false;const s=v as State;return s.version===1&&Number.isInteger(s.nextDay)&&s.nextDay>=1&&s.nextDay<=4&&Array.isArray(s.plan)&&s.plan.length>0&&s.plan.every(e=>typeof e.id==='string'&&typeof e.name==='string'&&Array.isArray(e.history)&&e.day>=1&&e.day<=4&&e.sets>=1&&e.rest>=0)&&Array.isArray(s.workouts)&&s.workouts.every(w=>typeof w.id==='string'&&typeof w.entries==='object'&&w.entries!==null&&Array.isArray(w.order));}

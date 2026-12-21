@@ -38,6 +38,7 @@ Before moving to another hostname, update Supabase Auth's Site URL and redirect 
 - Three-set workflow, 90/120-second rests, +30 seconds, defer and skip.
 - Workout resume, rolling training days and activity history.
 - Weight and repetition charts; historical undated weeks remain distinct from real workout dates.
+- Private historical training phases from `training_seed.archive`: previous five-day split, exercise substitutions and repetitions-only entries. Matching positions precede the current four-day phase; archive-only exercises stay selectable. This read-only archive never changes the active plan or invents workout dates.
 - Local storage, JSON backup, manual cloud synchronization.
 - Web push subscriptions, private alarm queue and authenticated server dispatcher.
 
