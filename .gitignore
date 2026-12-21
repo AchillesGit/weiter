@@ -1,0 +1,11 @@
+node_modules/
+dist/
+.env.local
+*.log
+
+# Personal data: never commit
+src/dev-plan.local.json
+*.local.json
+.env
+.env.*
+!.env.example

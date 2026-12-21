@@ -1,0 +1,19 @@
+{
+  "id": "./",
+  "name": "Weiter · Dein Training",
+  "short_name": "Weiter",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#101513",
+  "theme_color": "#101513",
+  "lang": "de",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

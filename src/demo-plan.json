@@ -1,0 +1,1262 @@
+[
+  {
+    "id": "d1-e1",
+    "day": 1,
+    "order": 1,
+    "name": "Example Squat",
+    "prescription": "3x8–12 @2–0",
+    "sets": 3,
+    "minReps": 8,
+    "maxReps": 12,
+    "progressionAt": 12,
+    "rest": 120,
+    "weightKind": "barbell_total",
+    "history": [
+      {
+        "week": 1,
+        "reps": 8,
+        "weight": 20
+      },
+      {
+        "week": 2,
+        "reps": 9,
+        "weight": 20
+      },
+      {
+        "week": 3,
+        "reps": 10,
+        "weight": 20
+      },
+      {
+        "week": 4,
+        "reps": 11,
+        "weight": 20
+      },
+      {
+        "week": 5,
+        "reps": 12,
+        "weight": 20
+      },
+      {
+        "week": 6,
+        "reps": 8,
+        "weight": 20
+      }
+    ]
+  },
+  {
+    "id": "d1-e2",
+    "day": 1,
+    "order": 2,
+    "name": "Example Calf Raise",
+    "prescription": "3x8–12 @2–0",
+    "sets": 3,
+    "minReps": 8,
+    "maxReps": 12,
+    "progressionAt": 12,
+    "rest": 90,
+    "weightKind": "machine",
+    "history": [
+      {
+        "week": 1,
+        "reps": 8,
+        "weight": 20
+      },
+      {
+        "week": 2,
+        "reps": 9,
+        "weight": 20
+      },
+      {
+        "week": 3,
+        "reps": 10,
+        "weight": 20
+      },
+      {
+        "week": 4,
+        "reps": 11,
+        "weight": 20
+      },
+      {
+        "week": 5,
+        "reps": 12,
+        "weight": 20
+      },
+      {
+        "week": 6,
+        "reps": 8,
+        "weight": 20
+      }
+    ]
+  },
+  {
+    "id": "d1-e3",
+    "day": 1,
+    "order": 3,
+    "name": "Example Leg Extension",
+    "prescription": "3x8–12 @2–0",
+    "sets": 3,
+    "minReps": 8,
+    "maxReps": 12,
+    "progressionAt": 12,
+    "rest": 90,
+    "weightKind": "machine",
+    "history": [
+      {
+        "week": 1,
+        "reps": 8,
+        "weight": 20
+      },
+      {
+        "week": 2,
+        "reps": 9,
+        "weight": 20
+      },
+      {
+        "week": 3,
+        "reps": 10,
+        "weight": 20
+      },
+      {
+        "week": 4,
+        "reps": 11,
+        "weight": 20
+      },
+      {
+        "week": 5,
+        "reps": 12,
+        "weight": 20
+      },
+      {
+        "week": 6,
+        "reps": 8,
+        "weight": 20
+      }
+    ]
+  },
+  {
+    "id": "d1-e4",
+    "day": 1,
+    "order": 4,
+    "name": "Example Dumbbell Press",
+    "prescription": "3x8–12 @2–0",
+    "sets": 3,
+    "minReps": 8,
+    "maxReps": 12,
+    "progressionAt": 12,
+    "rest": 90,
+    "weightKind": "per_dumbbell",
+    "history": [
+      {
+        "week": 1,
+        "reps": 8,
+        "weight": 20
+      },
+      {
+        "week": 2,
+        "reps": 9,
+        "weight": 20
+      },
+      {
+        "week": 3,
+        "reps": 10,
+        "weight": 20
+      },
+      {
+        "week": 4,
+        "reps": 11,
+        "weight": 20
+      },
+      {
+        "week": 5,
+        "reps": 12,
+        "weight": 20
+      },
+      {
+        "week": 6,
+        "reps": 8,
+        "weight": 20
+      }
+    ]
+  },
+  {
+    "id": "d1-e5",
+    "day": 1,
+    "order": 5,
+    "name": "Example Pull-down",
+    "prescription": "3x8–12 @2–0",
+    "sets": 3,
+    "minReps": 8,
+    "maxReps": 12,
+    "progressionAt": 12,
+    "rest": 90,
+    "weightKind": "machine",
+    "history": [
+      {
+        "week": 1,
+        "reps": 8,
+        "weight": 20
+      },
+      {
+        "week": 2,
+        "reps": 9,
+        "weight": 20
+      },
+      {
+        "week": 3,
+        "reps": 10,
+        "weight": 20
+      },
+      {
+        "week": 4,
+        "reps": 11,
+        "weight": 20
+      },
+      {
+        "week": 5,
+        "reps": 12,
+        "weight": 20
+      },
+      {
+        "week": 6,
+        "reps": 8,
+        "weight": 20
+      }
+    ]
+  },
+  {
+    "id": "d1-e6",
+    "day": 1,
+    "order": 6,
+    "name": "Example Bench Press",
+    "prescription": "3x8–12 @2–0",
+    "sets": 3,
+    "minReps": 8,
+    "maxReps": 12,
+    "progressionAt": 12,
+    "rest": 90,
+    "weightKind": "machine",
+    "history": [
+      {
+        "week": 1,
+        "reps": 8,
+        "weight": 20
+      },
+      {
+        "week": 2,
+        "reps": 9,
+        "weight": 20
+      },
+      {
+        "week": 3,
+        "reps": 10,
+        "weight": 20
+      },
+      {
+        "week": 4,
+        "reps": 11,
+        "weight": 20
+      },
+      {
+        "week": 5,
+        "reps": 12,
+        "weight": 20
+      },
+      {
+        "week": 6,
+        "reps": 8,
+        "weight": 20
+      }
+    ]
+  },
+  {
+    "id": "d1-e7",
+    "day": 1,
+    "order": 7,
+    "name": "Example Row",
+    "prescription": "3x8–12 @2–0",
+    "sets": 3,
+    "minReps": 8,
+    "maxReps": 12,
+    "progressionAt": 12,
+    "rest": 90,
+    "weightKind": "machine",
+    "history": [
+      {
+        "week": 1,
+        "reps": 8,
+        "weight": 20
+      },
+      {
+        "week": 2,
+        "reps": 9,
+        "weight": 20
+      },
+      {
+        "week": 3,
+        "reps": 10,
+        "weight": 20
+      },
+      {
+        "week": 4,
+        "reps": 11,
+        "weight": 20
+      },
+      {
+        "week": 5,
+        "reps": 12,
+        "weight": 20
+      },
+      {
+        "week": 6,
+        "reps": 8,
+        "weight": 20
+      }
+    ]
+  },
+  {
+    "id": "d2-e1",
+    "day": 2,
+    "order": 1,
+    "name": "Example Squat",
+    "prescription": "3x8–12 @2–0",
+    "sets": 3,
+    "minReps": 8,
+    "maxReps": 12,
+    "progressionAt": 12,
+    "rest": 120,
+    "weightKind": "barbell_total",
+    "history": [
+      {
+        "week": 1,
+        "reps": 8,
+        "weight": 20
+      },
+      {
+        "week": 2,
+        "reps": 9,
+        "weight": 20
+      },
+      {
+        "week": 3,
+        "reps": 10,
+        "weight": 20
+      },
+      {
+        "week": 4,
+        "reps": 11,
+        "weight": 20
+      },
+      {
+        "week": 5,
+        "reps": 12,
+        "weight": 20
+      },
+      {
+        "week": 6,
+        "reps": 8,
+        "weight": 20
+      }
+    ]
+  },
+  {
+    "id": "d2-e2",
+    "day": 2,
+    "order": 2,
+    "name": "Example Calf Raise",
+    "prescription": "3x8–12 @2–0",
+    "sets": 3,
+    "minReps": 8,
+    "maxReps": 12,
+    "progressionAt": 12,
+    "rest": 90,
+    "weightKind": "machine",
+    "history": [
+      {
+        "week": 1,
+        "reps": 8,
+        "weight": 20
+      },
+      {
+        "week": 2,
+        "reps": 9,
+        "weight": 20
+      },
+      {
+        "week": 3,
+        "reps": 10,
+        "weight": 20
+      },
+      {
+        "week": 4,
+        "reps": 11,
+        "weight": 20
+      },
+      {
+        "week": 5,
+        "reps": 12,
+        "weight": 20
+      },
+      {
+        "week": 6,
+        "reps": 8,
+        "weight": 20
+      }
+    ]
+  },
+  {
+    "id": "d2-e3",
+    "day": 2,
+    "order": 3,
+    "name": "Example Leg Extension",
+    "prescription": "3x8–12 @2–0",
+    "sets": 3,
+    "minReps": 8,
+    "maxReps": 12,
+    "progressionAt": 12,
+    "rest": 90,
+    "weightKind": "machine",
+    "history": [
+      {
+        "week": 1,
+        "reps": 8,
+        "weight": 20
+      },
+      {
+        "week": 2,
+        "reps": 9,
+        "weight": 20
+      },
+      {
+        "week": 3,
+        "reps": 10,
+        "weight": 20
+      },
+      {
+        "week": 4,
+        "reps": 11,
+        "weight": 20
+      },
+      {
+        "week": 5,
+        "reps": 12,
+        "weight": 20
+      },
+      {
+        "week": 6,
+        "reps": 8,
+        "weight": 20
+      }
+    ]
+  },
+  {
+    "id": "d2-e4",
+    "day": 2,
+    "order": 4,
+    "name": "Example Dumbbell Press",
+    "prescription": "3x8–12 @2–0",
+    "sets": 3,
+    "minReps": 8,
+    "maxReps": 12,
+    "progressionAt": 12,
+    "rest": 90,
+    "weightKind": "per_dumbbell",
+    "history": [
+      {
+        "week": 1,
+        "reps": 8,
+        "weight": 20
+      },
+      {
+        "week": 2,
+        "reps": 9,
+        "weight": 20
+      },
+      {
+        "week": 3,
+        "reps": 10,
+        "weight": 20
+      },
+      {
+        "week": 4,
+        "reps": 11,
+        "weight": 20
+      },
+      {
+        "week": 5,
+        "reps": 12,
+        "weight": 20
+      },
+      {
+        "week": 6,
+        "reps": 8,
+        "weight": 20
+      }
+    ]
+  },
+  {
+    "id": "d2-e5",
+    "day": 2,
+    "order": 5,
+    "name": "Example Pull-down",
+    "prescription": "3x8–12 @2–0",
+    "sets": 3,
+    "minReps": 8,
+    "maxReps": 12,
+    "progressionAt": 12,
+    "rest": 90,
+    "weightKind": "machine",
+    "history": [
+      {
+        "week": 1,
+        "reps": 8,
+        "weight": 20
+      },
+      {
+        "week": 2,
+        "reps": 9,
+        "weight": 20
+      },
+      {
+        "week": 3,
+        "reps": 10,
+        "weight": 20
+      },
+      {
+        "week": 4,
+        "reps": 11,
+        "weight": 20
+      },
+      {
+        "week": 5,
+        "reps": 12,
+        "weight": 20
+      },
+      {
+        "week": 6,
+        "reps": 8,
+        "weight": 20
+      }
+    ]
+  },
+  {
+    "id": "d2-e6",
+    "day": 2,
+    "order": 6,
+    "name": "Example Bench Press",
+    "prescription": "3x8–12 @2–0",
+    "sets": 3,
+    "minReps": 8,
+    "maxReps": 12,
+    "progressionAt": 12,
+    "rest": 90,
+    "weightKind": "machine",
+    "history": [
+      {
+        "week": 1,
+        "reps": 8,
+        "weight": 20
+      },
+      {
+        "week": 2,
+        "reps": 9,
+        "weight": 20
+      },
+      {
+        "week": 3,
+        "reps": 10,
+        "weight": 20
+      },
+      {
+        "week": 4,
+        "reps": 11,
+        "weight": 20
+      },
+      {
+        "week": 5,
+        "reps": 12,
+        "weight": 20
+      },
+      {
+        "week": 6,
+        "reps": 8,
+        "weight": 20
+      }
+    ]
+  },
+  {
+    "id": "d2-e7",
+    "day": 2,
+    "order": 7,
+    "name": "Example Row",
+    "prescription": "3x8–12 @2–0",
+    "sets": 3,
+    "minReps": 8,
+    "maxReps": 12,
+    "progressionAt": 12,
+    "rest": 90,
+    "weightKind": "machine",
+    "history": [
+      {
+        "week": 1,
+        "reps": 8,
+        "weight": 20
+      },
+      {
+        "week": 2,
+        "reps": 9,
+        "weight": 20
+      },
+      {
+        "week": 3,
+        "reps": 10,
+        "weight": 20
+      },
+      {
+        "week": 4,
+        "reps": 11,
+        "weight": 20
+      },
+      {
+        "week": 5,
+        "reps": 12,
+        "weight": 20
+      },
+      {
+        "week": 6,
+        "reps": 8,
+        "weight": 20
+      }
+    ]
+  },
+  {
+    "id": "d3-e1",
+    "day": 3,
+    "order": 1,
+    "name": "Example Squat",
+    "prescription": "3x8–12 @2–0",
+    "sets": 3,
+    "minReps": 8,
+    "maxReps": 12,
+    "progressionAt": 12,
+    "rest": 120,
+    "weightKind": "barbell_total",
+    "history": [
+      {
+        "week": 1,
+        "reps": 8,
+        "weight": 20
+      },
+      {
+        "week": 2,
+        "reps": 9,
+        "weight": 20
+      },
+      {
+        "week": 3,
+        "reps": 10,
+        "weight": 20
+      },
+      {
+        "week": 4,
+        "reps": 11,
+        "weight": 20
+      },
+      {
+        "week": 5,
+        "reps": 12,
+        "weight": 20
+      },
+      {
+        "week": 6,
+        "reps": 8,
+        "weight": 20
+      }
+    ]
+  },
+  {
+    "id": "d3-e2",
+    "day": 3,
+    "order": 2,
+    "name": "Example Calf Raise",
+    "prescription": "3x8–12 @2–0",
+    "sets": 3,
+    "minReps": 8,
+    "maxReps": 12,
+    "progressionAt": 12,
+    "rest": 90,
+    "weightKind": "machine",
+    "history": [
+      {
+        "week": 1,
+        "reps": 8,
+        "weight": 20
+      },
+      {
+        "week": 2,
+        "reps": 9,
+        "weight": 20
+      },
+      {
+        "week": 3,
+        "reps": 10,
+        "weight": 20
+      },
+      {
+        "week": 4,
+        "reps": 11,
+        "weight": 20
+      },
+      {
+        "week": 5,
+        "reps": 12,
+        "weight": 20
+      },
+      {
+        "week": 6,
+        "reps": 8,
+        "weight": 20
+      }
+    ]
+  },
+  {
+    "id": "d3-e3",
+    "day": 3,
+    "order": 3,
+    "name": "Example Leg Extension",
+    "prescription": "3x8–12 @2–0",
+    "sets": 3,
+    "minReps": 8,
+    "maxReps": 12,
+    "progressionAt": 12,
+    "rest": 90,
+    "weightKind": "machine",
+    "history": [
+      {
+        "week": 1,
+        "reps": 8,
+        "weight": 20
+      },
+      {
+        "week": 2,
+        "reps": 9,
+        "weight": 20
+      },
+      {
+        "week": 3,
+        "reps": 10,
+        "weight": 20
+      },
+      {
+        "week": 4,
+        "reps": 11,
+        "weight": 20
+      },
+      {
+        "week": 5,
+        "reps": 12,
+        "weight": 20
+      },
+      {
+        "week": 6,
+        "reps": 8,
+        "weight": 20
+      }
+    ]
+  },
+  {
+    "id": "d3-e4",
+    "day": 3,
+    "order": 4,
+    "name": "Example Dumbbell Press",
+    "prescription": "3x8–12 @2–0",
+    "sets": 3,
+    "minReps": 8,
+    "maxReps": 12,
+    "progressionAt": 12,
+    "rest": 90,
+    "weightKind": "per_dumbbell",
+    "history": [
+      {
+        "week": 1,
+        "reps": 8,
+        "weight": 20
+      },
+      {
+        "week": 2,
+        "reps": 9,
+        "weight": 20
+      },
+      {
+        "week": 3,
+        "reps": 10,
+        "weight": 20
+      },
+      {
+        "week": 4,
+        "reps": 11,
+        "weight": 20
+      },
+      {
+        "week": 5,
+        "reps": 12,
+        "weight": 20
+      },
+      {
+        "week": 6,
+        "reps": 8,
+        "weight": 20
+      }
+    ]
+  },
+  {
+    "id": "d3-e5",
+    "day": 3,
+    "order": 5,
+    "name": "Example Pull-down",
+    "prescription": "3x8–12 @2–0",
+    "sets": 3,
+    "minReps": 8,
+    "maxReps": 12,
+    "progressionAt": 12,
+    "rest": 90,
+    "weightKind": "machine",
+    "history": [
+      {
+        "week": 1,
+        "reps": 8,
+        "weight": 20
+      },
+      {
+        "week": 2,
+        "reps": 9,
+        "weight": 20
+      },
+      {
+        "week": 3,
+        "reps": 10,
+        "weight": 20
+      },
+      {
+        "week": 4,
+        "reps": 11,
+        "weight": 20
+      },
+      {
+        "week": 5,
+        "reps": 12,
+        "weight": 20
+      },
+      {
+        "week": 6,
+        "reps": 8,
+        "weight": 20
+      }
+    ]
+  },
+  {
+    "id": "d3-e6",
+    "day": 3,
+    "order": 6,
+    "name": "Example Bench Press",
+    "prescription": "3x8–12 @2–0",
+    "sets": 3,
+    "minReps": 8,
+    "maxReps": 12,
+    "progressionAt": 12,
+    "rest": 90,
+    "weightKind": "machine",
+    "history": [
+      {
+        "week": 1,
+        "reps": 8,
+        "weight": 20
+      },
+      {
+        "week": 2,
+        "reps": 9,
+        "weight": 20
+      },
+      {
+        "week": 3,
+        "reps": 10,
+        "weight": 20
+      },
+      {
+        "week": 4,
+        "reps": 11,
+        "weight": 20
+      },
+      {
+        "week": 5,
+        "reps": 12,
+        "weight": 20
+      },
+      {
+        "week": 6,
+        "reps": 8,
+        "weight": 20
+      }
+    ]
+  },
+  {
+    "id": "d3-e7",
+    "day": 3,
+    "order": 7,
+    "name": "Example Row",
+    "prescription": "3x8–12 @2–0",
+    "sets": 3,
+    "minReps": 8,
+    "maxReps": 12,
+    "progressionAt": 12,
+    "rest": 90,
+    "weightKind": "machine",
+    "history": [
+      {
+        "week": 1,
+        "reps": 8,
+        "weight": 20
+      },
+      {
+        "week": 2,
+        "reps": 9,
+        "weight": 20
+      },
+      {
+        "week": 3,
+        "reps": 10,
+        "weight": 20
+      },
+      {
+        "week": 4,
+        "reps": 11,
+        "weight": 20
+      },
+      {
+        "week": 5,
+        "reps": 12,
+        "weight": 20
+      },
+      {
+        "week": 6,
+        "reps": 8,
+        "weight": 20
+      }
+    ]
+  },
+  {
+    "id": "d4-e1",
+    "day": 4,
+    "order": 1,
+    "name": "Example Squat",
+    "prescription": "3x8–12 @2–0",
+    "sets": 3,
+    "minReps": 8,
+    "maxReps": 12,
+    "progressionAt": 12,
+    "rest": 120,
+    "weightKind": "barbell_total",
+    "history": [
+      {
+        "week": 1,
+        "reps": 8,
+        "weight": 20
+      },
+      {
+        "week": 2,
+        "reps": 9,
+        "weight": 20
+      },
+      {
+        "week": 3,
+        "reps": 10,
+        "weight": 20
+      },
+      {
+        "week": 4,
+        "reps": 11,
+        "weight": 20
+      },
+      {
+        "week": 5,
+        "reps": 12,
+        "weight": 20
+      },
+      {
+        "week": 6,
+        "reps": 8,
+        "weight": 20
+      }
+    ]
+  },
+  {
+    "id": "d4-e2",
+    "day": 4,
+    "order": 2,
+    "name": "Example Calf Raise",
+    "prescription": "3x8–12 @2–0",
+    "sets": 3,
+    "minReps": 8,
+    "maxReps": 12,
+    "progressionAt": 12,
+    "rest": 90,
+    "weightKind": "machine",
+    "history": [
+      {
+        "week": 1,
+        "reps": 8,
+        "weight": 20
+      },
+      {
+        "week": 2,
+        "reps": 9,
+        "weight": 20
+      },
+      {
+        "week": 3,
+        "reps": 10,
+        "weight": 20
+      },
+      {
+        "week": 4,
+        "reps": 11,
+        "weight": 20
+      },
+      {
+        "week": 5,
+        "reps": 12,
+        "weight": 20
+      },
+      {
+        "week": 6,
+        "reps": 8,
+        "weight": 20
+      }
+    ]
+  },
+  {
+    "id": "d4-e3",
+    "day": 4,
+    "order": 3,
+    "name": "Example Leg Extension",
+    "prescription": "3x8–12 @2–0",
+    "sets": 3,
+    "minReps": 8,
+    "maxReps": 12,
+    "progressionAt": 12,
+    "rest": 90,
+    "weightKind": "machine",
+    "history": [
+      {
+        "week": 1,
+        "reps": 8,
+        "weight": 20
+      },
+      {
+        "week": 2,
+        "reps": 9,
+        "weight": 20
+      },
+      {
+        "week": 3,
+        "reps": 10,
+        "weight": 20
+      },
+      {
+        "week": 4,
+        "reps": 11,
+        "weight": 20
+      },
+      {
+        "week": 5,
+        "reps": 12,
+        "weight": 20
+      },
+      {
+        "week": 6,
+        "reps": 8,
+        "weight": 20
+      }
+    ]
+  },
+  {
+    "id": "d4-e4",
+    "day": 4,
+    "order": 4,
+    "name": "Example Dumbbell Press",
+    "prescription": "3x8–12 @2–0",
+    "sets": 3,
+    "minReps": 8,
+    "maxReps": 12,
+    "progressionAt": 12,
+    "rest": 90,
+    "weightKind": "per_dumbbell",
+    "history": [
+      {
+        "week": 1,
+        "reps": 8,
+        "weight": 20
+      },
+      {
+        "week": 2,
+        "reps": 9,
+        "weight": 20
+      },
+      {
+        "week": 3,
+        "reps": 10,
+        "weight": 20
+      },
+      {
+        "week": 4,
+        "reps": 11,
+        "weight": 20
+      },
+      {
+        "week": 5,
+        "reps": 12,
+        "weight": 20
+      },
+      {
+        "week": 6,
+        "reps": 8,
+        "weight": 20
+      }
+    ]
+  },
+  {
+    "id": "d4-e5",
+    "day": 4,
+    "order": 5,
+    "name": "Example Pull-down",
+    "prescription": "3x8–12 @2–0",
+    "sets": 3,
+    "minReps": 8,
+    "maxReps": 12,
+    "progressionAt": 12,
+    "rest": 90,
+    "weightKind": "machine",
+    "history": [
+      {
+        "week": 1,
+        "reps": 8,
+        "weight": 20
+      },
+      {
+        "week": 2,
+        "reps": 9,
+        "weight": 20
+      },
+      {
+        "week": 3,
+        "reps": 10,
+        "weight": 20
+      },
+      {
+        "week": 4,
+        "reps": 11,
+        "weight": 20
+      },
+      {
+        "week": 5,
+        "reps": 12,
+        "weight": 20
+      },
+      {
+        "week": 6,
+        "reps": 8,
+        "weight": 20
+      }
+    ]
+  },
+  {
+    "id": "d4-e6",
+    "day": 4,
+    "order": 6,
+    "name": "Example Bench Press",
+    "prescription": "3x8–12 @2–0",
+    "sets": 3,
+    "minReps": 8,
+    "maxReps": 12,
+    "progressionAt": 12,
+    "rest": 90,
+    "weightKind": "machine",
+    "history": [
+      {
+        "week": 1,
+        "reps": 8,
+        "weight": 20
+      },
+      {
+        "week": 2,
+        "reps": 9,
+        "weight": 20
+      },
+      {
+        "week": 3,
+        "reps": 10,
+        "weight": 20
+      },
+      {
+        "week": 4,
+        "reps": 11,
+        "weight": 20
+      },
+      {
+        "week": 5,
+        "reps": 12,
+        "weight": 20
+      },
+      {
+        "week": 6,
+        "reps": 8,
+        "weight": 20
+      }
+    ]
+  },
+  {
+    "id": "d4-e7",
+    "day": 4,
+    "order": 7,
+    "name": "Example Row",
+    "prescription": "3x8–12 @2–0",
+    "sets": 3,
+    "minReps": 8,
+    "maxReps": 12,
+    "progressionAt": 12,
+    "rest": 90,
+    "weightKind": "machine",
+    "history": [
+      {
+        "week": 1,
+        "reps": 8,
+        "weight": 20
+      },
+      {
+        "week": 2,
+        "reps": 9,
+        "weight": 20
+      },
+      {
+        "week": 3,
+        "reps": 10,
+        "weight": 20
+      },
+      {
+        "week": 4,
+        "reps": 11,
+        "weight": 20
+      },
+      {
+        "week": 5,
+        "reps": 12,
+        "weight": 20
+      },
+      {
+        "week": 6,
+        "reps": 8,
+        "weight": 20
+      }
+    ]
+  }
+]
