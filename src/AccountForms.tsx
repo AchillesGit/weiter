@@ -32,12 +32,12 @@ export function LoginForm({onMessage}: Props) {
    <label>Passwort<input type="password" autoComplete="current-password" required value={password} onChange={event => setPassword(event.target.value)} placeholder="Dein Passwort"/></label>
    <button className="primary" disabled={busy || !email.includes('@') || !password} type="submit">{busy ? 'Anmeldung läuft …' : 'In dieser App anmelden'} <ArrowRight size={18}/></button>
   </form>
-  <p className="account-help">Noch kein Passwort? Öffne Weiter in Safari, melde dich dort per E-Mail-Link an und lege unter <strong>Mehr → Passwort für die App</strong> ein Passwort fest. Danach meldest du dich hier damit an.</p>
+  <details className="account-setup"><summary>Erste Anmeldung oder Passwort vergessen?</summary><p className="account-help">Noch kein Passwort? Öffne Weiter in Safari, melde dich dort per E-Mail-Link an und lege unter <strong>Mehr → Passwort für die App</strong> ein Passwort fest. Danach meldest du dich hier damit an.</p>
   {!standalone && <details className="email-alternative"><summary>Einmalig per E-Mail-Link in Safari anmelden</summary>
    <p>Dieser Link meldet dich im Browser an. Lege danach unter „Mehr“ ein Passwort für die installierte App fest.</p>
    <button className="secondary" type="button" disabled={busy || !email.includes('@')} onClick={sendLink}>{sent ? 'Link erneut senden' : 'Anmeldelink senden'}</button>
    {sent && <p>Prüfe deine E-Mails und öffne den neuen Link in Safari.</p>}
-  </details>}
+  </details>}</details>
  </div>;
 }
 
@@ -56,7 +56,7 @@ export function AccountPasswordForm({onMessage}: Props) {
   finally {setBusy(false);}
  }
  return <section className="settings-card"><h3><KeyRound size={19}/> Passwort für die App</h3>
-  <p>Damit meldest du dich direkt in der installierten App an. Du kannst dein Passwort hier auch später ändern.</p>
+  <p>Für die Anmeldung auf deinen Geräten.</p>
   <form className="account-form" onSubmit={save}>
    <label>Neues Passwort<input type="password" autoComplete="new-password" minLength={12} required value={password} onChange={event => setPassword(event.target.value)} placeholder="Mindestens 12 Zeichen"/></label>
    <label>Passwort wiederholen<input type="password" autoComplete="new-password" minLength={12} required value={confirmation} onChange={event => setConfirmation(event.target.value)}/></label>
