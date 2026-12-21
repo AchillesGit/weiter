@@ -22,7 +22,9 @@ npm run build
 
 GitHub Actions tests and builds `main`, then publishes only `dist/` to GitHub Pages. The deployment base is `/weiter/`. The manifest, service worker, notification links and authentication redirect respect this path. HTTPS is supplied by GitHub Pages. Never expose the development server publicly.
 
-To install on iPhone, open the deployed HTTPS address in Safari, use **Share → Add to Home Screen**, then open the installed app and sign in. Enable rest notifications under **Mehr**. Background notifications require permission and connectivity; Focus and device settings affect alerts. This is a web push reminder, not a guaranteed native alarm.
+To install on iPhone, open the deployed HTTPS address in Safari and use **Share → Add to Home Screen**. Safari and an installed PWA have separate authentication storage. To set up the account once, sign in with the email link in Safari, then choose **Mehr → Passwort für die App** and set a password. Open the installed app and sign in directly with the same email and password; no browser redirect is involved. Sessions are persisted and refreshed by the Supabase client. Email-link sign-in remains available in the browser for initial setup and account recovery. Passwords are never stored in application backups or local training state.
+
+Enable rest notifications under **Mehr**. Background notifications require permission and connectivity; Focus and device settings affect alerts. This is a web push reminder, not a guaranteed native alarm.
 
 ## Backend
 

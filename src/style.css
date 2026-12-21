@@ -6,3 +6,5 @@
 .dev-note button{border:0;background:transparent;color:#77956b;font-size:9px;text-decoration:underline;padding:4px 8px}.chart-legend{display:flex;gap:15px;font-size:10px;color:#c4f786;margin:10px 0}.chart-legend span:nth-child(2){color:#ddc392}
 
 .history-filters{display:flex;flex-wrap:wrap;gap:7px;margin:-3px 0 20px}.history-filters button{border:1px solid #354933;background:#1a241d;border-radius:20px;padding:8px 11px;font-size:10px;color:#91a096}.history-filters button.active{border-color:#8bae67;color:#c4f786;background:#2c3b25}
+
+.account-form{display:flex;flex-direction:column;gap:15px}.account-form label{display:block;color:#a8b99e;font-size:12px}.account-form input{display:block;width:100%;margin-top:7px;border:1px solid #3a4d35;border-radius:9px;background:#101912;padding:14px;color:#edf4e8;font-size:16px}.account-help,.email-alternative p{font-size:12px;line-height:1.6}.email-alternative{font-size:12px;color:#a8b99e;line-height:1.6}.email-alternative summary{cursor:pointer;padding:8px 0}.email-alternative .secondary{margin:12px 0}.account-success{margin-top:18px!important;color:#c4f786!important}
