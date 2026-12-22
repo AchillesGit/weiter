@@ -38,8 +38,9 @@ Before moving to another hostname, update Supabase Auth's Site URL and redirect 
 
 - First-set recording with last values per plan position.
 - Three-set workflow, 90/120-second rests, +30 seconds, defer and skip.
-- Workout resume, rolling training days and activity history.
-- Weight and repetition charts; historical undated weeks remain distinct from real workout dates.
+- Workout resume, rolling training days and activity history. Active workouts can be discarded after confirmation; this removes only that workout and its timer, and keeps the selected day.
+- History opens the active exercise and repetition range when entered during a workout. Exercise names appear once; range buttons select separate histories, merging matching positions only when the name, repetition range and weight convention agree.
+- Weight and repetition charts with tappable values and dates, a proportional date axis for dated workouts, and a separate week axis for undated history. No redundant entry list.
 - Private historical training phases from `training_seed.archive`: previous five-day split, exercise substitutions and repetitions-only entries. Matching positions precede the current four-day phase; archive-only exercises stay selectable. This read-only archive never changes the active plan or invents workout dates.
 - Local storage, JSON backup, manual cloud synchronization.
 - Web push subscriptions, private alarm queue and authenticated server dispatcher.

@@ -1,7 +1,50 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import plan from './demo-plan.json';
-import {initial,startWorkout,logSet,finishWorkout,lastPoint,skipExercise,remaining,timeline,pointLabel,type Exercise} from './domain';
+import {initial,startWorkout,logSet,finishWorkout,discardWorkout,lastPoint,skipExercise,remaining,timeline,pointLabel,historyGroups,rangeTimeline,rangeKey,type Exercise} from './domain';
+
+test('discard removes only the active workout, its performance and timer; restarting keeps the day',()=>{
+ let s=finishWorkout(logSet(startWorkout(initial(plan as Exercise[])),12,25));
+ const completed=structuredClone(s.workouts[0]);
+ s=logSet(startWorkout(s),10,40);
+ const activeId=s.activeId!;const id=s.workouts.at(-1)!.current;
+ const before=structuredClone(s);
+ const discarded=discardWorkout(s);
+ assert.deepEqual(s,before);assert.equal(discarded.nextDay,2);
+ assert.equal(discarded.activeId,undefined);assert.equal(discarded.timer,undefined);
+ assert.deepEqual(discarded.workouts,[completed]);
+ assert.equal(timeline(discarded,id).some(p=>p.phase==='app'),false);
+ assert.equal(lastPoint(discarded,id)?.weight,20);
+ const restarted=startWorkout(discarded);assert.equal(restarted.workouts.at(-1)?.day,2);
+ assert.notEqual(restarted.activeId,activeId);assert.equal(restarted.workouts.at(-1)?.entries[id].setsDone,0);
+ assert.equal(discardWorkout(discarded),discarded);
+ assert.equal(discardWorkout({...discarded,activeId:completed.id}).workouts.length,1);
+});
+
+test('one exercise choice groups days but keeps repetition ranges and weight units separate',()=>{
+ const base=(plan as Exercise[])[0];
+ const low={...base,id:'low',name:'Leg Extension',minReps:6,maxReps:10,history:[{week:1,reps:8,weight:50}]};
+ const high={...base,id:'high',day:3,name:' Leg  Extension ',minReps:12,maxReps:15,history:[{week:1,reps:14,weight:30}]};
+ const sameRange={...low,id:'low2',day:4,history:[{date:'2026-12-01',reps:9,weight:55}]};
+ const differentUnit={...low,id:'dumbbell',weightKind:'per_dumbbell',history:[{week:1,reps:8,weight:10}]};
+ const s=initial([low,high,sameRange,differentUnit]);
+ s.archive=[{...low,id:'old',currentExerciseId:'low',history:[{week:2,reps:7,weight:45,phase:'5-day'}]}];
+ assert.equal(historyGroups(s).length,1);assert.equal(historyGroups(s)[0].length,4);
+ assert.notEqual(rangeKey(low),rangeKey(high));assert.notEqual(rangeKey(low),rangeKey(differentUnit));
+ assert.deepEqual(rangeTimeline(s,low).map(p=>p.weight),[45,50,55]);
+ assert.deepEqual(rangeTimeline(s,high).map(p=>p.weight),[30]);
+ assert.deepEqual(rangeTimeline(s,differentUnit).map(p=>p.weight),[10]);
+});
+
+test('grouped history preserves undated weeks and sorts real dates chronologically',()=>{
+ const base=(plan as Exercise[])[0];const first={...base,id:'first',history:[{week:1,reps:8,weight:20}]};
+ const second={...first,id:'second',day:3,history:[{date:'2026-12-20',reps:9,weight:25},{date:'2026-12-02',reps:8,weight:22.5}]};
+ const s=initial([first,second]);
+ s.archive=[{...first,id:'archive-only',name:'Previous exercise',history:[{week:3,reps:10,phase:'5-day'}]}];
+ const points=rangeTimeline(s,first);assert.equal(points[0].date,undefined);
+ assert.deepEqual(points.slice(1).map(p=>p.date),['2026-12-02','2026-12-20']);
+ assert.equal(historyGroups(s).length,2);assert.equal(rangeTimeline(s,s.archive[0])[0].weight,undefined);
+});
 
 test('historical phases precede current weeks without affecting training defaults or workouts',()=>{
  let s=initial(plan as Exercise[]);
