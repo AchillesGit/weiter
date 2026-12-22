@@ -9,8 +9,32 @@ import {initial,startWorkout,lastPoint,logSet,skipExercise,finishWorkout,updateW
 import './style.css';
 const KEY='weiter-state-v1';
 function readLocal():State|undefined{try{const v=JSON.parse(localStorage.getItem(KEY)??'null');return validState(v)?v:undefined;}catch{return undefined;}}
+const TOAST_DURATION = 4000;
+
+function useToast() {
+ const nextId = useRef(0);
+ const [message, setToast] = useState<{id: number; text: string}>();
+ function setMessage(text: string) {
+  setToast({id: ++nextId.current, text});
+ }
+ useEffect(() => {
+  if (!message) return;
+  const timeout = window.setTimeout(() => setToast(undefined), TOAST_DURATION);
+  return () => window.clearTimeout(timeout);
+ }, [message]);
+
+ const toast = message && (
+  <div key={message.id} className="toast" role="status" style={{animationDuration: TOAST_DURATION + 'ms'}}>
+   <span>{message.text}</span>
+   <button aria-label="Meldung schließen" onClick={() => setToast(undefined)}><X size={17}/></button>
+  </div>
+ );
+ return {toast, setMessage};
+}
+
 function App(){
- const [pushEnabled,setPushEnabled]=useState(localStorage.getItem('weiter-push')==='true');const [state,setState]=useState<State|undefined>(readLocal);const [tab,setTab]=useState('training');const [message,setMessage]=useState('');const [userId,setUserId]=useState<string>();const [busy,setBusy]=useState(false);const [selected,setSelected]=useState('d1-e1');const [now,setNow]=useState(Date.now());const [reps,setReps]=useState('');const [weight,setWeight]=useState('');const [finish,setFinish]=useState(false);const [discard,setDiscard]=useState(false);const [edit,setEdit]=useState(false);const [storageError,setStorageError]=useState(false);const [syncLabel,setSyncLabel]=useState('Lokal gespeichert');const file=useRef<HTMLInputElement>(null);const alarmed=useRef<number|undefined>(undefined);
+ const {toast, setMessage} = useToast();
+ const [pushEnabled,setPushEnabled]=useState(localStorage.getItem('weiter-push')==='true');const [state,setState]=useState<State|undefined>(readLocal);const [tab,setTab]=useState('training');const [userId,setUserId]=useState<string>();const [busy,setBusy]=useState(false);const [selected,setSelected]=useState('d1-e1');const [now,setNow]=useState(Date.now());const [reps,setReps]=useState('');const [weight,setWeight]=useState('');const [finish,setFinish]=useState(false);const [discard,setDiscard]=useState(false);const [edit,setEdit]=useState(false);const [storageError,setStorageError]=useState(false);const [syncLabel,setSyncLabel]=useState('Lokal gespeichert');const file=useRef<HTMLInputElement>(null);const alarmed=useRef<number|undefined>(undefined);
  const s=state;const workout=s?.workouts.find(w=>w.id===s.activeId);const ex=s?.plan.find(e=>e.id===workout?.current);const entry=ex&&workout?.entries[ex.id];const last=s&&ex?lastPoint({...s,workouts:s.workouts.filter(w=>w.id!==workout?.id)},ex.id):undefined;
  useEffect(()=>{if(!state&&import.meta.env.DEV&&new URLSearchParams(location.search).has('demo'))import('./demo-plan.json').then(m=>setState(initial(m.default as Exercise[])));},[]);
  useEffect(()=>{if(state)try{localStorage.setItem(KEY,JSON.stringify(state));setStorageError(false);setSyncLabel('Lokal gespeichert');}catch{setStorageError(true);}},[state]);
@@ -27,7 +51,7 @@ function App(){
  function exportData(){if(!s)return;const url=URL.createObjectURL(new Blob([JSON.stringify(s,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download=`weiter-backup-${new Date().toISOString().slice(0,10)}.json`;a.click();URL.revokeObjectURL(url);}
  async function importData(f?:File){if(!f)return;try{const v=JSON.parse(await f.text());if(!validState(v))throw Error('Das ist kein gültiges Weiter-Backup.');if(window.confirm('Dieses Backup laden und deinen lokalen Stand ersetzen?')){if(s)localStorage.setItem('weiter-before-import',JSON.stringify(s));setState({...v,archive:s?.archive??v.archive});setMessage('Backup geladen.');}}catch(e){setMessage((e as Error).message);}}
  const loginForm=<LoginForm onMessage={setMessage}/>;
- if(!s)return <main className="shell"><div className="brand"><span className="brand-icon"><Dumbbell/></span>weiter<span className="brand-dot">.</span></div><section className="welcome"><h1>Dein Training.</h1>{loginForm}</section>{message&&<div className="toast" role="status" onClick={()=>setMessage('')}>{message}</div>}</main>;
+ if(!s)return <main className="shell"><div className="brand"><span className="brand-icon"><Dumbbell/></span>weiter<span className="brand-dot">.</span></div><section className="welcome"><h1>Dein Training.</h1>{loginForm}</section>{toast}</main>;
  const completed=s.workouts.filter(w=>w.finishedAt);const currentDay=workout?.day??s.nextDay;const dayPlan=s.plan.filter(e=>e.day===currentDay).sort((a,b)=>a.order-b.order);const done=workout?Object.values(workout.entries).filter(e=>e.status==='done').length:0;const plotEx=[...s.plan,...s.archive??[]].find(e=>e.id===selected)??s.plan[0];const groups=historyGroups(s);const group=groups.find(g=>g.some(e=>e.id===plotEx.id))??[plotEx];const variants=group.filter((e,i)=>group.findIndex(other=>rangeKey(other)===rangeKey(e))===i).sort((a,b)=>a.minReps-b.minReps||a.maxReps-b.maxReps);const points=rangeTimeline(s,plotEx);const dated=points.filter(p=>p.date);const undated=points.filter(p=>!p.date);const weighted=points.filter(p=>p.weight!==undefined);const diff=weighted.length>1?weighted.at(-1)!.weight!-weighted[0].weight!:0;
  return <main className="shell"><header><div className="brand"><span className="brand-icon"><Dumbbell size={21}/></span>weiter<span className="brand-dot">.</span></div></header>
  {storageError&&<div className="warning">Speicher voll oder gesperrt. Bitte sofort ein Backup exportieren.<button onClick={exportData}>Exportieren</button></div>}
@@ -47,7 +71,7 @@ function App(){
  {tab==='settings'&&<><div className="page-heading"><h1>Mehr</h1></div><section className="settings-card"><h3><Cloud size={19}/> Datensicherung</h3><p className="muted">{syncLabel}</p>{userId?<><button className="primary" disabled={busy} onClick={sync}>Synchronisieren <Cloud size={18}/></button><button className="text" onClick={()=>cloud.auth.signOut()}>Abmelden</button></>:loginForm}</section>{userId&&<details className="settings-details"><summary>Passwort für die App</summary><AccountPasswordForm onMessage={setMessage}/></details>}<details className="settings-details"><summary>Backup exportieren oder importieren</summary><section className="settings-card"><button className="secondary" onClick={exportData}>Backup exportieren <Download size={17}/></button><button className="text" onClick={()=>file.current?.click()}>Backup importieren</button><input ref={file} type="file" accept="application/json" hidden onChange={e=>importData(e.target.files?.[0])}/></section></details><section className="settings-card"><h3><Timer size={19}/> Pausenalarm</h3><p>Meldungen bei gesperrtem Bildschirm.</p>{userId?<button className="secondary" disabled={busy} onClick={async()=>{setBusy(true);try{await enablePush(userId);localStorage.setItem('weiter-push','true');setPushEnabled(true);setMessage('Pausenmeldungen aktiviert. Bitte einmal mit gesperrtem iPhone testen.');}catch(e){setMessage((e as Error).message);}finally{setBusy(false);}}}>{pushEnabled?'Push-Verbindung erneuern':'Pausenmeldungen aktivieren'} <Timer size={17}/></button>:<p>Melde dich zuerst an, um Pausenmeldungen zu aktivieren.</p>}</section><p className="footnote">Weiter · 0.3</p></>}
  {s.timer&&<aside className="timer-bar" aria-label="Pausentimer"><div className="timer-icon"><Timer size={22}/></div><div className="timer-copy"><small>{remaining(s.timer.end,now)>0?'PAUSE':'PAUSE VORBEI'}</small><strong role="timer">{formatTime(remaining(s.timer.end,now))}</strong><span>{s.timer.label}</span></div><button aria-label="Pause um 30 Sekunden verlängern" onClick={()=>change(s=>({...s,timer:s.timer?{...s.timer,end:Math.max(Date.now(),s.timer.end)+30000}:undefined}))}>+30<span>Sek.</span></button><button className="icon-btn" aria-label="Pause überspringen" onClick={()=>change(s=>({...s,timer:undefined}))}><SkipForward size={22}/></button></aside>}
  <nav className="bottom-nav" aria-label="Hauptnavigation">{[{id:'training',label:'Training',icon:Dumbbell},{id:'progress',label:'Verlauf',icon:TrendingUp},{id:'activity',label:'Aktivität',icon:Activity},{id:'settings',label:'Mehr',icon:LayoutList}].map(n=><button key={n.id} className={tab===n.id?'active':''} onClick={()=>{if(n.id==='progress'&&tab!=='progress'&&ex)setSelected(ex.id);setTab(n.id);}}><n.icon size={21}/><span>{n.label}</span></button>)}</nav>
- {message&&<div className="toast" role="status"><span>{message}</span><button aria-label="Meldung schließen" onClick={()=>setMessage('')}><X size={17}/></button></div>}
+ {toast}
  {discard&&<div className="modal-backdrop"><section className="modal" role="dialog" aria-modal="true" aria-label="Training verwerfen"><span className="round-icon"><X/></span><h2>Training verwerfen?</h2><p>Alle Einträge dieses laufenden Trainings und der Pausentimer werden entfernt. Tag {currentDay} bleibt als nächster Trainingstag ausgewählt.</p><button className="danger" onClick={()=>{change(discardWorkout);setDiscard(false);setEdit(false);setMessage('Training verworfen. Du kannst den Tag neu starten oder einen anderen wählen.');}}>Training verwerfen</button><button className="text" autoFocus onClick={()=>setDiscard(false)}>Weitertrainieren</button></section></div>}
  {finish&&<div className="modal-backdrop"><section className="modal" role="dialog" aria-modal="true" aria-label="Training abschließen"><span className="round-icon"><Check/></span><h2>Für heute geschafft?</h2><p>{done} von {dayPlan.length} Übungen abgeschlossen. Offene Übungen ohne Eintrag werden als ausgelassen markiert. Erfasste erste Sätze bleiben erhalten.</p><button className="primary" onClick={()=>{change(finishWorkout);setFinish(false);setMessage('Training gespeichert. Beim nächsten Mal geht es mit dem nächsten Tag weiter.');}}>Training abschließen <Check size={18}/></button><button className="text" onClick={()=>setFinish(false)}>Weitertrainieren</button></section></div>}
  </main>;
