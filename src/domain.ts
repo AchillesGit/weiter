@@ -13,6 +13,27 @@ export function skipExercise(s:State,defer:boolean):State{return updateWorkout(s
 export function finishWorkout(s:State):State {const w=s.workouts.find(w=>w.id===s.activeId);if(!w)return s;const updated=updateWorkout(s,w=>{for(const id of w.order){if(w.entries[id].status==='open'&&w.entries[id].setsDone===0)w.entries[id].status='skipped';}w.finishedAt=new Date().toISOString();return w;});return {...updated,activeId:undefined,timer:undefined,nextDay:w.day%4+1};}
 export const remaining=(end:number,now=Date.now())=>Math.max(0,Math.ceil((end-now)/1000));
 export const formatTime=(seconds:number)=>`${Math.floor(seconds/60)}:${String(seconds%60).padStart(2,'0')}`;
+export function discardWorkout(s:State):State {
+ const active=s.workouts.find(w=>w.id===s.activeId&&!w.finishedAt);
+ if(!active)return s;
+ return {...s,workouts:s.workouts.filter(w=>w.id!==active.id),activeId:undefined,timer:undefined};
+}
+export const exerciseKey=(e:Exercise)=>e.name.trim().replace(/\s+/g,' ').toLocaleLowerCase('de-DE');
+export const rangeKey=(e:Exercise)=>`${e.minReps}:${e.maxReps}:${e.weightKind}`;
+export const rangeLabel=(e:Exercise)=>`${e.minReps===e.maxReps?e.minReps:`${e.minReps}–${e.maxReps}`} Wdh.`;
+export function historyGroups(s:State):Exercise[][] {
+ const groups=new Map<string,Exercise[]>();
+ for(const e of [...s.plan,...(s.archive??[]).filter(e=>!e.currentExerciseId)]){
+  const key=exerciseKey(e);groups.set(key,[...(groups.get(key)??[]),e]);
+ }
+ return [...groups.values()];
+}
+export function rangeTimeline(s:State,selected:Exercise):Point[]{
+ const group=historyGroups(s).find(g=>g.some(e=>e.id===selected.id))??[selected];
+ return group.filter(e=>rangeKey(e)===rangeKey(selected)).flatMap(e=>timeline(s,e.id))
+  .sort((a,b)=>a.date&&b.date?Date.parse(a.date)-Date.parse(b.date):a.date?1:b.date?-1:
+   (a.phase==='5-day'?0:1)-(b.phase==='5-day'?0:1)||(a.week??0)-(b.week??0));
+}
 export function timeline(s:State,id:string):Point[]{
  const archived=s.archive?.find(e=>e.id===id);if(archived)return archived.history;
  const previous=(s.archive??[]).filter(e=>e.currentExerciseId===id).flatMap(e=>e.history);
