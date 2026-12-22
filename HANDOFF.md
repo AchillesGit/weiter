@@ -18,6 +18,18 @@ Repository: AchillesGit/weiter, Hauptbranch: main.
 
 ## Offen: Supabase-Deployment und Gerätetest
 
+Stand 2026-12-22: Supabase-Zugriff bestätigt. Die additive Inaktivitätsmigration ist als
+`20261222210717 inactivity` angewendet, Dispatcher-Version 2 ist aktiv. Bisherige
+VAPID-Kontaktadresse, Vault-Einträge und JWT-Einstellung wurden erhalten. Datenbanktests
+für fällige/einmalige Verarbeitung, Zurücksetzen und Löschen liefen mit Rollback.
+Trainingsdaten und Vault-Metadaten wurden vor/nach der Änderung verglichen und sind unverändert.
+Der bestehende Cronjob (Job 1, alle 5 Sekunden) prüfte ursprünglich nur Pausenalarme;
+seine Bedingung wurde um fällige Inaktivitätsalarme ergänzt. Job-ID und Intervall bleiben erhalten.
+Die folgenden ursprünglichen Deployment-Schritte sind damit erledigt; der echte iPhone-Test
+bleibt ausdrücklich offen. Der Nutzer möchte ihn beim nächsten Training oder später durchführen.
+
+Pages-Deployment für `9623c05` bestätigt: Actions-Run 51169309729 inklusive Deploy erfolgreich.
+
 Projekt-Referenz aus der bestehenden App: htziqaxhhlcihknmjxzo.
 
 1. Zugriff auf genau dieses Supabase-Projekt prüfen. In der bisherigen Sitzung wurden trotz App-Erwähnung keine Supabase-Connector-Werkzeuge angeboten; keine Verwaltungszugangsdaten waren in der Cloud-Umgebung hinterlegt.
@@ -36,6 +48,12 @@ Originales Google Sheet: vom Nutzer im bisherigen Chat verlinkt. Den privaten Do
 4. Nur belegte Trainingstage zuordnen. Bearbeitungszeitpunkte können auch nachträgliche Korrekturen sein; Unsicherheiten vor dem Import klären. Keine Daten aus Dateizeitstempeln oder Vorlagen-Updates erfinden.
 5. Datierte Historie nach Sicherung idempotent migrieren: Werte in plan/archive mit vorhandenen Übungs-/Wiederholungsbereichs-/Gewichtskonventionen erhalten, echte vergangene Einheiten in Aktivität ergänzen. Doppelzählung der Messwerte vermeiden. Für frühere 5-Tage-Pläne darf das heutige 4-Tage-Schema nicht blind verwendet werden.
 6. Keine privaten Trainingsdaten oder Zugangsdaten ins öffentliche Git-Repository übernehmen.
+
+Neuer Zugriffstand: Das ursprüngliche Trainingstagebuch wurde in Drive gefunden und vom
+Nutzer bestätigt. Aktuelle Sheets-Metadaten und die Revisionsliste sind lesbar. Ein Abruf
+der vorherigen Revision als CSV lieferte nur das Anleitungsblatt; Text-/HTML-Abrufe scheiterten.
+Die Trainingsblätter früherer Revisionen sind damit noch nicht auswertbar. Revisionszeitpunkte
+allein gelten weiterhin nicht als belegte Trainingstage. Es wurde nichts historisch importiert.
 
 Historische Daten wurden bislang NICHT neu importiert oder mit Datumswerten ergänzt.
 

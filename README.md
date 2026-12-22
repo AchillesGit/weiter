@@ -64,13 +64,14 @@ For the 10-minute inactivity push reminder, apply
 `supabase/migrations/20261222_inactivity.sql` once to the existing project, then deploy the
 updated `dispatch-rest-alarms` function before deploying the frontend. Keep the project's
 existing private VAPID/contact configuration when deploying; the committed owner address
-is a placeholder. Do not reapply the initial schema files. The existing dispatch schedule
-now processes both independent queues; rest reminders cannot overwrite inactivity reminders.
+is a placeholder. Do not reapply the initial schema files. Update the existing cron job's
+command from `supabase/schedule.sql` to check both queues, preserving its interval and
+Vault configuration. Rest reminders cannot overwrite inactivity reminders.
 An inactivity reminder is scheduled on workout start, reset by each logged set and deleted
 on finish/discard. Browsing, changing exercises and extending rests do not reset it.
 Delivery still depends on permission, connectivity and the existing server schedule.
-The migration/function have not been deployed or verified against the live database here;
-verify on an installed iPhone PWA with its screen locked after deployment.
+The migration and function were deployed and database behavior verified on 2026-12-22.
+Actual push delivery on an installed iPhone PWA with its screen locked remains untested.
 
 The uploaded Excel copy has no revision log or per-cell edit timestamps. Its comments
 identify earlier week/cell references, not workout dates. Historical sessions must remain
