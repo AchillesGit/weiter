@@ -65,3 +65,29 @@ test('deferred exercise stays open; skipping adds no invented performance',()=>{
 test('finishing advances independent of calendar, start cannot duplicate active session',()=>{let s=initial(plan as Exercise[]);for(let i=1;i<=4;i++){s=startWorkout(s);assert.equal(startWorkout(s).workouts.length,i);s=finishWorkout(s);assert.equal(s.nextDay,i%4+1);assert.equal(s.activeId,undefined);}});
 test('timer uses absolute deadline, even after backgrounding',()=>{assert.equal(remaining(120000,30000),90);assert.equal(remaining(120000,500000),0);});
 test('invalid inputs never change data',()=>{const s=startWorkout(initial(plan as Exercise[]));assert.throws(()=>logSet(s,NaN,95));assert.throws(()=>logSet(s,10,-1));assert.throws(()=>logSet(s,1.5,95));assert.equal(s.workouts[0].entries['d1-e1'].setsDone,0);});
+
+test('last set automatically finishes after deferral, preserves skipped status and advances once',()=>{
+ let s=startWorkout(initial(plan as Exercise[]));const id=s.activeId;
+ s=skipExercise(s,true);s=skipExercise(s,false);
+ while(s.activeId){s=logSet(s,10,25,Date.now());}
+ const w=s.workouts.find(w=>w.id===id)!;
+ assert.ok(w.finishedAt);assert.equal(s.timer,undefined);assert.equal(s.nextDay,2);
+ assert.equal(w.entries['d1-e2'].status,'skipped');assert.equal(w.entries['d1-e1'].status,'done');
+ assert.equal(finishWorkout(s),s);
+});
+test('volume and summary compare only prior entries and calendar handles leap years',async()=>{
+ const {setVolume,workoutSummary,activityDates}=await import('./domain');
+ assert.equal(setVolume({reps:10}),undefined);assert.equal(setVolume({reps:10,weight:25}),250);
+ let s=startWorkout(initial(plan as Exercise[]));s=logSet(s,12,25);s=finishWorkout(s);
+ const summary=workoutSummary(s,s.workouts[0]);assert.equal(summary.sets,1);assert.equal(summary.improvements[0].delta,140);
+ assert.equal(activityDates(Date.now(),'2024-02').length,29);assert.equal(activityDates(Date.now(),'2025-02').length,28);
+ const days=activityDates(new Date('2026-03-01T12:00:00').getTime());assert.equal(days.length,28);assert.equal(days.at(-1)?.getDate(),1);
+});
+test('inactivity reminder resets only on tracked sets and cancels on completion or discard',async()=>{
+ const {inactivityAlarm,INACTIVITY_MS}=await import('./reminders');
+ let s=startWorkout(initial(plan as Exercise[]));const first=inactivityAlarm(s)!;
+ assert.equal(first.end,Date.parse(s.workouts[0].startedAt)+INACTIVITY_MS);
+ assert.deepEqual(inactivityAlarm(skipExercise(s,true)),first);
+ s=logSet(s,10,25,1000000);assert.equal(inactivityAlarm(s)?.end,1000000+INACTIVITY_MS);
+ assert.equal(inactivityAlarm(discardWorkout(s)),undefined);assert.equal(inactivityAlarm(finishWorkout(s)),undefined);
+});

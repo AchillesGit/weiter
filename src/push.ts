@@ -15,3 +15,14 @@ export function updateAlarm(userId:string,timer?:{end:number;label:string}){
  const {error}=await cloud.from('rest_alarms').upsert({user_id:userId,id:crypto.randomUUID(),ends_at:new Date(snapshot.end).toISOString(),state:'pending',attempts:0,label:snapshot.label.slice(0,200)});if(error)throw error;
  }else{const {error}=await cloud.from('rest_alarms').delete().eq('user_id',userId);if(error)throw error;}});queue=task;return task;
 }
+
+let inactivityQueue=Promise.resolve();
+export function updateInactivityAlarm(userId:string,alarm?:{end:number;label:string}){
+ const snapshot=alarm?{...alarm}:undefined;
+ const task=inactivityQueue.catch(()=>{}).then(async()=>{
+  const result=snapshot&&snapshot.end>Date.now()
+   ?await cloud.from('inactivity_alarms').upsert({user_id:userId,id:crypto.randomUUID(),ends_at:new Date(snapshot.end).toISOString(),state:'pending',attempts:0,label:snapshot.label})
+   :await cloud.from('inactivity_alarms').delete().eq('user_id',userId);
+  if(result.error)throw result.error;
+ });inactivityQueue=task;return task;
+}

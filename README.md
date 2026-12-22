@@ -46,3 +46,34 @@ Before moving to another hostname, update Supabase Auth's Site URL and redirect 
 - Web push subscriptions, private alarm queue and authenticated server dispatcher.
 
 Cloud login and push delivery should be verified on a real iPhone after installing the PWA. Full plan editing and multi-user support are outside version 0.1.
+
+## Training flow and reminders
+
+The exercise strip follows the active exercise; the session progress counts completed sets.
+Logging the final open set automatically saves the workout and opens a summary. Skipped
+exercises stay skipped. Early finish and discard remain available in the header menu.
+The rest timer disappears at zero. History shows the latest 15 observations in one chart;
+undated observations retain their phase/week label and use equal observation spacing.
+Satzvolumen means recorded weight × repetitions of the **first set**, using the exercise's
+existing weight convention (e.g. per dumbbell). Later sets have no recorded repetitions,
+so neither a full workout volume nor an estimated value is displayed. The summary compares
+first-set volume against the previous recorded observation. Activity defaults to the last
+28 local calendar days and also supports individual months.
+
+For the 10-minute inactivity push reminder, apply
+`supabase/migrations/20261222_inactivity.sql` once to the existing project, then deploy the
+updated `dispatch-rest-alarms` function before deploying the frontend. Keep the project's
+existing private VAPID/contact configuration when deploying; the committed owner address
+is a placeholder. Do not reapply the initial schema files. The existing dispatch schedule
+now processes both independent queues; rest reminders cannot overwrite inactivity reminders.
+An inactivity reminder is scheduled on workout start, reset by each logged set and deleted
+on finish/discard. Browsing, changing exercises and extending rests do not reset it.
+Delivery still depends on permission, connectivity and the existing server schedule.
+The migration/function have not been deployed or verified against the live database here;
+verify on an installed iPhone PWA with its screen locked after deployment.
+
+The uploaded Excel copy has no revision log or per-cell edit timestamps. Its comments
+identify earlier week/cell references, not workout dates. Historical sessions must remain
+undated until supported by the original Sheets revision history or an explicit dated mapping;
+file modification times and template update dates are not training dates. No historical
+activity dates were inferred or imported by this change.

@@ -31,7 +31,7 @@ self.addEventListener('fetch', event => {
 self.addEventListener('push', event => {
   let payload = {title:'Pause vorbei',body:'Bereit für den nächsten Satz.'};
   try {payload = {...payload, ...event.data.json()};} catch {}
-  event.waitUntil(self.registration.showNotification(payload.title, {body:payload.body,icon:local('icon.svg'),tag:'weiter-rest',data:{url:local()}}));
+  event.waitUntil(self.registration.showNotification(payload.title, {body:payload.body,icon:local('icon.svg'),tag:payload.kind==='inactivity'?'weiter-inactivity':'weiter-rest',data:{url:local()}}));
 });
 self.addEventListener('notificationclick', event => {
   event.notification.close();

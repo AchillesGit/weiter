@@ -1,16 +1,16 @@
 export type Point={week?:number;date?:string;reps:number;weight?:number;rir?:number;raw?:string;phase?:'5-day'|'4-day'|'app';sourceDay?:number};
 export type Exercise={id:string;day:number;order:number;name:string;prescription:string;sets:number;minReps:number;maxReps:number;progressionAt:number;rest:number;weightKind:string;history:Point[];currentExerciseId?:string};
 export type Entry={setsDone:number;status:'open'|'done'|'skipped';reps?:number;weight?:number};
-export type Workout={id:string;day:number;startedAt:string;finishedAt?:string;entries:Record<string,Entry>;order:string[];current:string};
-export type State={version:1;nextDay:number;plan:Exercise[];archive?:Exercise[];workouts:Workout[];activeId?:string;timer?:{end:number;label:string};};
+export type Workout={id:string;day:number;startedAt:string;finishedAt?:string;lastTrackedAt?:string;entries:Record<string,Entry>;order:string[];current:string};
+export type State={version:1;nextDay:number;plan:Exercise[];archive?:Exercise[];workouts:Workout[];activeId?:string;timer?:{end:number;label:string;duration?:number};};
 export const initial=(plan:Exercise[]):State=>({version:1,nextDay:1,plan,workouts:[]});
 export function lastPoint(s:State,id:string):Point|undefined {for(const w of [...s.workouts].reverse()){const e=w.entries[id];if(e?.weight!==undefined&&e.reps!==undefined&&e.status!=='skipped')return {weight:e.weight,reps:e.reps,date:w.startedAt};}return s.plan.find(e=>e.id===id)?.history.at(-1);}
 export function startWorkout(s:State):State {if(s.activeId)return s;const order=s.plan.filter(e=>e.day===s.nextDay).sort((a,b)=>a.order-b.order).map(e=>e.id);const w:Workout={id:crypto.randomUUID(),day:s.nextDay,startedAt:new Date().toISOString(),entries:Object.fromEntries(order.map(id=>[id,{setsDone:0,status:'open'}])),order,current:order[0]};return {...s,activeId:w.id,workouts:[...s.workouts,w]};}
 export function updateWorkout(s:State,fn:(w:Workout)=>Workout):State {return {...s,workouts:s.workouts.map(w=>w.id===s.activeId?fn(structuredClone(w)):w)};}
 function nextOpen(w:Workout):string {const i=w.order.indexOf(w.current);const candidates=[...w.order.slice(i+1),...w.order.slice(0,i)];return candidates.find(id=>w.entries[id].status==='open')??w.current;}
-export function logSet(s:State,reps:number,weight:number,now=Date.now()):State {const w=s.workouts.find(w=>w.id===s.activeId);if(!w)return s;const ex=s.plan.find(e=>e.id===w.current)!;const entry=w.entries[ex.id];if(entry.status!=='open'||entry.setsDone>=ex.sets)return s;if(!Number.isFinite(reps)||!Number.isFinite(weight)||reps<1||reps>200||!Number.isInteger(reps)||weight<0||weight>2000)throw Error('Bitte gültige Wiederholungen und ein Gewicht eingeben.');const next=updateWorkout(s,w=>{const e=w.entries[w.current];if(e.setsDone===0){e.reps=reps;e.weight=weight;}e.setsDone++;if(e.setsDone>=ex.sets){e.status='done';w.current=nextOpen(w);}return w;});return {...next,timer:{end:now+ex.rest*1000,label:ex.name}};}
+export function logSet(s:State,reps:number,weight:number,now=Date.now()):State {const w=s.workouts.find(w=>w.id===s.activeId);if(!w)return s;const ex=s.plan.find(e=>e.id===w.current)!;const entry=w.entries[ex.id];if(entry.status!=='open'||entry.setsDone>=ex.sets)return s;if(!Number.isFinite(reps)||!Number.isFinite(weight)||reps<1||reps>200||!Number.isInteger(reps)||weight<0||weight>2000)throw Error('Bitte gültige Wiederholungen und ein Gewicht eingeben.');const next=updateWorkout(s,w=>{const e=w.entries[w.current];if(e.setsDone===0){e.reps=reps;e.weight=weight;}e.setsDone++;if(e.setsDone>=ex.sets){e.status='done';w.current=nextOpen(w);}return w;});const tracked=updateWorkout(next,w=>({...w,lastTrackedAt:new Date(now).toISOString()}));const active=tracked.workouts.find(w=>w.id===tracked.activeId)!;if(active.order.every(id=>active.entries[id].status!=='open'))return finishWorkout(tracked,now);return {...tracked,timer:{end:now+ex.rest*1000,label:ex.name,duration:ex.rest}};}
 export function skipExercise(s:State,defer:boolean):State{return updateWorkout(s,w=>{const id=w.current;if(defer){w.order=[...w.order.filter(x=>x!==id),id];const other=w.order.find(x=>x!==id&&w.entries[x].status==='open');w.current=other??id;}else{w.entries[id]={setsDone:0,status:'skipped'};w.current=nextOpen(w);}return w;});}
-export function finishWorkout(s:State):State {const w=s.workouts.find(w=>w.id===s.activeId);if(!w)return s;const updated=updateWorkout(s,w=>{for(const id of w.order){if(w.entries[id].status==='open'&&w.entries[id].setsDone===0)w.entries[id].status='skipped';}w.finishedAt=new Date().toISOString();return w;});return {...updated,activeId:undefined,timer:undefined,nextDay:w.day%4+1};}
+export function finishWorkout(s:State,now=Date.now()):State {const w=s.workouts.find(w=>w.id===s.activeId);if(!w)return s;const updated=updateWorkout(s,w=>{for(const id of w.order){if(w.entries[id].status==='open'&&w.entries[id].setsDone===0)w.entries[id].status='skipped';}w.finishedAt=new Date(now).toISOString();return w;});return {...updated,activeId:undefined,timer:undefined,nextDay:w.day%4+1};}
 export const remaining=(end:number,now=Date.now())=>Math.max(0,Math.ceil((end-now)/1000));
 export const formatTime=(seconds:number)=>`${Math.floor(seconds/60)}:${String(seconds%60).padStart(2,'0')}`;
 export function discardWorkout(s:State):State {
@@ -41,3 +41,20 @@ export function timeline(s:State,id:string):Point[]{
 }
 export function pointLabel(p:Point){return p.week?`${p.phase==='5-day'?'5er':'4er'} · W${p.week}`:new Date(p.date!).toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit'});}
 export function validState(v:unknown):v is State {if(!v||typeof v!=='object')return false;const s=v as State;return s.version===1&&Number.isInteger(s.nextDay)&&s.nextDay>=1&&s.nextDay<=4&&Array.isArray(s.plan)&&s.plan.length>0&&s.plan.every(e=>typeof e.id==='string'&&typeof e.name==='string'&&Array.isArray(e.history)&&e.day>=1&&e.day<=4&&e.sets>=1&&e.rest>=0)&&Array.isArray(s.workouts)&&s.workouts.every(w=>typeof w.id==='string'&&typeof w.entries==='object'&&w.entries!==null&&Array.isArray(w.order));}
+
+export const setVolume=(p:{weight?:number;reps:number})=>p.weight===undefined?undefined:p.weight*p.reps;
+export function workoutSummary(s:State,w:Workout){
+ const prior={...s,workouts:s.workouts.filter(other=>Date.parse(other.startedAt)<Date.parse(w.startedAt)&&other.id!==w.id)};
+ const improvements=w.order.flatMap(id=>{const e=w.entries[id],previous=lastPoint(prior,id),ex=s.plan.find(ex=>ex.id===id);
+  if(!ex||e.status==='skipped'||e.reps===undefined||e.weight===undefined||!previous||previous.weight===undefined)return [];
+  const volume=e.reps*e.weight,old=previous.reps*previous.weight;
+  return volume>old?[{id,name:ex.name,delta:volume-old}]:[];
+ });
+ return {minutes:Math.max(0,Math.round((Date.parse(w.finishedAt??w.startedAt)-Date.parse(w.startedAt))/60000)),sets:Object.values(w.entries).reduce((n,e)=>n+e.setsDone,0),improvements};
+}
+export function activityDates(now:number,month=''):Date[]{
+ const start=month?new Date(`${month}-01T12:00:00`):new Date(now);
+ if(!month)start.setDate(start.getDate()-27);
+ const count=month?new Date(start.getFullYear(),start.getMonth()+1,0).getDate():28;
+ return Array.from({length:count},(_,i)=>{const d=new Date(start);d.setDate(start.getDate()+i);return d;});
+}
