@@ -30,9 +30,11 @@ export function historyGroups(s:State):Exercise[][] {
 }
 export function rangeTimeline(s:State,selected:Exercise):Point[]{
  const group=historyGroups(s).find(g=>g.some(e=>e.id===selected.id))??[selected];
+ const phaseOrder=(p:Point)=>p.phase==='5-day'?0:p.phase==='app'?2:1;
  return group.filter(e=>rangeKey(e)===rangeKey(selected)).flatMap(e=>timeline(s,e.id))
-  .sort((a,b)=>a.date&&b.date?Date.parse(a.date)-Date.parse(b.date):a.date?1:b.date?-1:
-   (a.phase==='5-day'?0:1)-(b.phase==='5-day'?0:1)||(a.week??0)-(b.week??0));
+  .sort((a,b)=>phaseOrder(a)-phaseOrder(b)
+   || (a.week??Number.MAX_SAFE_INTEGER)-(b.week??Number.MAX_SAFE_INTEGER)
+   || (a.date && b.date ? Date.parse(a.date)-Date.parse(b.date) : 0));
 }
 export function timeline(s:State,id:string):Point[]{
  const archived=s.archive?.find(e=>e.id===id);if(archived)return archived.history;
@@ -57,4 +59,41 @@ export function activityDates(now:number,month=''):Date[]{
  if(!month)start.setDate(start.getDate()-27);
  const count=month?new Date(start.getFullYear(),start.getMonth()+1,0).getDate():28;
  return Array.from({length:count},(_,i)=>{const d=new Date(start);d.setDate(start.getDate()+i);return d;});
+}
+
+// Dates inferred from Sheets are local calendar days without a time zone.
+export function observationDate(value:string){
+ return new Date(value.length===10 ? value+'T12:00:00' : value);
+}
+
+// Refresh only matching historical dates, including after loading an older backup.
+export function withHistoryDates(plan:Exercise[],seed:Exercise[]){
+ return plan.map(ex=>{
+  const source=seed.find(other=>other.id===ex.id && exerciseKey(other)===exerciseKey(ex));
+  if(!source)return ex;
+  return {...ex,history:ex.history.map(point=>{
+   const match=source.history.find(p=>p.week===point.week && p.reps===point.reps && p.weight===point.weight);
+   return !point.date && match?.date ? {...point,date:match.date} : point;
+  })};
+ });
+}
+
+type ActivitySession={id:string;day:number;date:Date;detail:string;imported:boolean};
+export function activitySessions(state:State):ActivitySession[]{
+ const sessions=state.workouts.filter(w=>w.finishedAt).map(w=>({
+  id:w.id,day:w.day,date:new Date(w.startedAt),imported:false,
+  detail:Object.values(w.entries).filter(e=>e.status==='done').length+'/'+w.order.length
+ }));
+ const recorded=new Set(sessions.map(s=>s.date.toDateString()));
+ const imported=new Map<string,ActivitySession>();
+ for(const ex of [...state.plan,...state.archive??[]]){
+  for(const point of ex.history){
+   if(!point.date)continue;
+   const date=observationDate(point.date);
+   const id='history-'+date.toDateString();
+   if(recorded.has(date.toDateString()) || imported.has(id))continue;
+   imported.set(id,{id,date,day:point.sourceDay??ex.day,imported:true,detail:pointLabel(point)});
+  }
+ }
+ return [...sessions,...imported.values()].sort((a,b)=>a.date.getTime()-b.date.getTime());
 }

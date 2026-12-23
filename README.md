@@ -40,7 +40,7 @@ Before moving to another hostname, update Supabase Auth's Site URL and redirect 
 - Three-set workflow, 90/120-second rests, +30 seconds, defer and skip.
 - Workout resume, rolling training days and activity history. Active workouts can be discarded after confirmation; this removes only that workout and its timer, and keeps the selected day.
 - History opens the active exercise and repetition range when entered during a workout. Exercise names appear once; range buttons select separate histories, merging matching positions only when the name, repetition range and weight convention agree.
-- Weight and repetition charts with tappable values and dates, a proportional date axis for dated workouts, and a separate week axis for undated history. No redundant entry list.
+- Weight and repetition charts with tappable values and dates, an unlabeled observation axis and dismissible point details. No redundant entry list.
 - Private historical training phases from `training_seed.archive`: previous five-day split, exercise substitutions and repetitions-only entries. Matching positions precede the current four-day phase; archive-only exercises stay selectable. This read-only archive never changes the active plan or invents workout dates.
 - Local storage, JSON backup, manual cloud synchronization.
 - Web push subscriptions, private alarm queue and authenticated server dispatcher.
@@ -73,8 +73,9 @@ Delivery still depends on permission, connectivity and the existing server sched
 The migration and function were deployed and database behavior verified on 2026-12-22.
 Actual push delivery on an installed iPhone PWA with its screen locked remains untested.
 
-The uploaded Excel copy has no revision log or per-cell edit timestamps. Its comments
-identify earlier week/cell references, not workout dates. Historical sessions must remain
-undated until supported by the original Sheets revision history or an explicit dated mapping;
-file modification times and template update dates are not training dates. No historical
-activity dates were inferred or imported by this change.
+Historical observations may include a date in YYYY-MM-DD format inferred from the
+first appearance of a workout in Sheets revision snapshots. Keep the original phase,
+day and week. Leave copied starting values, corrections and ambiguous dates undated.
+The activity view counts one imported session per calendar day and gives completed
+app workouts priority on overlapping days. Imports do not advance the current split.
+Only matching dates are merged into existing local plan histories on login or restore.

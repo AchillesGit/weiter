@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import plan from './demo-plan.json';
-import {initial,startWorkout,logSet,finishWorkout,discardWorkout,lastPoint,skipExercise,remaining,timeline,pointLabel,historyGroups,rangeTimeline,rangeKey,type Exercise} from './domain';
+import {activitySessions,withHistoryDates,observationDate,initial,startWorkout,logSet,finishWorkout,discardWorkout,lastPoint,skipExercise,remaining,timeline,pointLabel,historyGroups,rangeTimeline,rangeKey,type Exercise} from './domain';
 
 test('discard removes only the active workout, its performance and timer; restarting keeps the day',()=>{
  let s=finishWorkout(logSet(startWorkout(initial(plan as Exercise[])),12,25));
@@ -90,4 +90,35 @@ test('inactivity reminder resets only on tracked sets and cancels on completion 
  assert.deepEqual(inactivityAlarm(skipExercise(s,true)),first);
  s=logSet(s,10,25,1000000);assert.equal(inactivityAlarm(s)?.end,1000000+INACTIVITY_MS);
  assert.equal(inactivityAlarm(discardWorkout(s)),undefined);assert.equal(inactivityAlarm(finishWorkout(s)),undefined);
+});
+
+
+test('dated history groups exercise rows into local training days and keeps the original split',()=>{
+ const exercise=(plan as Exercise[])[0];
+ const point={reps:8,week:2,date:'2024-02-29',phase:'5-day' as const,sourceDay:5};
+ const state={...initial([exercise]),archive:[{...exercise,history:[point,{...point,reps:9},{week:1,reps:10}]}]};
+ const sessions=activitySessions(state);
+ assert.equal(sessions.length,1);
+ assert.equal(sessions[0].day,5);
+ assert.equal(sessions[0].date.getDate(),29);
+ assert.equal(sessions[0].detail,'5er · W2');
+ const finished=finishWorkout(startWorkout(state));
+ finished.workouts[0].startedAt=observationDate(point.date).toISOString();
+ assert.deepEqual(activitySessions(finished).map(s=>s.imported),[false]);
+});
+
+test('older local histories receive matching dates once without overwriting changed values',()=>{
+ const exercise=(plan as Exercise[])[0];
+ const local=[{...exercise,history:[{week:1,reps:10},{week:2,reps:12}]}];
+ const seed=[{...exercise,history:[{week:1,reps:10,date:'2024-02-01'},{week:2,reps:10,date:'2024-02-08'}]}];
+ const updated=withHistoryDates(local,seed);
+ assert.deepEqual(updated[0].history,[seed[0].history[0],local[0].history[1]]);
+ assert.deepEqual(withHistoryDates(updated,seed),updated);
+});
+
+test('undated benchmarks remain between the former split and the next training week',()=>{
+ const ex={...(plan as Exercise[])[0],history:[{week:1,reps:9},{week:2,reps:10,date:'2024-02-25'}]};
+ const state={...initial([ex]),archive:[{...ex,id:'old',currentExerciseId:ex.id,
+  history:[{week:12,reps:8,phase:'5-day' as const,date:'2024-02-18'}]}]};
+ assert.deepEqual(rangeTimeline(state,ex).map(p=>p.reps),[8,9,10]);
 });
