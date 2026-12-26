@@ -2,7 +2,7 @@
 
 A personal workout companion built with React, TypeScript, Vite and Supabase.
 
-Track the first set, move through a rolling four-day plan, time your rests and see weight and repetition trends together. Includes local persistence, JSON backups and explicit cloud synchronization with revision checks.
+Track the first set, move through a rolling four-day plan, time your rests and see weight and first-set volume trends together. Includes local persistence, JSON backups and explicit cloud synchronization with revision checks.
 
 ## Development
 
@@ -37,10 +37,10 @@ Before moving to another hostname, update Supabase Auth's Site URL and redirect 
 ## Current scope
 
 - First-set recording with last values per plan position.
-- Three-set workflow, 90/120-second rests, +30 seconds, defer and skip.
+- Three-set workflow, 90/120-second rests with a compact header timer.
 - Workout resume, rolling training days and activity history. Active workouts can be discarded after confirmation; this removes only that workout and its timer, and keeps the selected day.
 - History opens the active exercise and repetition range when entered during a workout. Exercise names appear once; range buttons select separate histories, merging matching positions only when the name, repetition range and weight convention agree.
-- Weight and repetition charts with tappable values and dates, an unlabeled observation axis and dismissible point details. No redundant entry list.
+- Weight and first-set volume charts with tappable values, repetitions and dates, an unlabeled observation axis and dismissible point details. No redundant entry list.
 - Private historical training phases from `training_seed.archive`: previous five-day split, exercise substitutions and repetitions-only entries. Matching positions precede the current four-day phase; archive-only exercises stay selectable. This read-only archive never changes the active plan or invents workout dates.
 - Local storage, JSON backup, manual cloud synchronization.
 - Web push subscriptions, private alarm queue and authenticated server dispatcher.
@@ -50,7 +50,7 @@ Cloud login and push delivery should be verified on a real iPhone after installi
 ## Training flow and reminders
 
 The exercise strip follows the active exercise; the session progress counts completed sets.
-Logging the final open set automatically saves the workout and opens a summary. Skipped
+Logging the final open set automatically saves the workout and opens a summary. Previously skipped
 exercises stay skipped. Early finish and discard remain available in the header menu.
 The rest timer disappears at zero. History shows the latest 15 observations in one chart;
 undated observations retain their phase/week label and use equal observation spacing.
@@ -79,3 +79,27 @@ day and week. Leave copied starting values, corrections and ambiguous dates unda
 The activity view counts one imported session per calendar day and gives completed
 app workouts priority on overlapping days. Imports do not advance the current split.
 Only matching dates are merged into existing local plan histories on login or restore.
+
+## Compact training and cardio
+
+The set indicators sit to the left of a small first-set volume sparkline containing the last
+seven observations for the same exercise, repetition range and weight convention. The active
+workout is excluded from that comparison. Missing weights leave gaps rather than estimated volumes.
+The rest countdown and skip button remain visible in the header across tabs; the timer disappears
+at zero. The history chart plots only weight and volume; repetitions appear in point details.
+
+Activity accepts manual cardio sessions with a sport, local calendar date and duration. Both
+strength and cardio appear in the calendar and session list. **Ø Kraft / Woche** counts completed
+strength sessions (including dated imports); **Ø Sport / Woche** counts strength plus cardio.
+Both averages use the selected period divided by seven, and multiple sessions on one day count
+separately. Cardio can be deleted from the list and is included in local storage, JSON backups and
+the existing explicit cloud synchronization without a database migration. Older backups without
+cardio remain valid.
+
+The default icon is the standalone dumbbell, inspired by the warm illustration style in
+[FlolesJournal](https://github.com/AchillesGit/FlolesJournal). The two proposals are in `design/`.
+Header, favicon, Apple touch icon, notifications and PWA manifest use matching PNG assets;
+a separate padded maskable asset protects the illustration when launchers crop the icon.
+An existing iOS home-screen shortcut may need to be added again to refresh its saved icon.
+
+The active exercise card has no defer or skip actions. Early finish and discard remain in the header menu.
