@@ -1,49 +1,47 @@
 import {useEffect,useRef,useState} from 'react';
-import {LineChart,Line,XAxis,YAxis,Tooltip,ResponsiveContainer,CartesianGrid} from 'recharts';
+import {LineChart,Line,XAxis,YAxis,ResponsiveContainer,CartesianGrid,ReferenceDot} from 'recharts';
 import {observationDate,pointLabel,setVolume,type Point} from './domain';
 
 export function HistoryChart({points}:{points:Point[]}){
  const chart=useRef<HTMLDivElement>(null);
- const [open,setOpen]=useState(false);
+ const [selected,setSelected]=useState<number>();
  useEffect(()=>{
   function handleClick(event:MouseEvent){
-   const root=chart.current;
-   if(!root || !(event.target instanceof Node) || !root.contains(event.target)){
-    setOpen(false);
-    return;
-   }
-   // Recharts selects a whole vertical slice, even in empty space.
-   const dots=root.querySelectorAll<SVGCircleElement>('.recharts-line-dot');
-   setOpen(Array.from(dots).some(dot=>{
-    const rect=dot.getBoundingClientRect();
-    return Math.hypot(event.clientX-rect.x-rect.width/2,event.clientY-rect.y-rect.height/2)<=12;
-   }));
+   if(!(event.target instanceof Element))return;
+   if(!chart.current?.contains(event.target)||!event.target.closest('.recharts-line-dot,.point-details'))setSelected(undefined);
   }
-  function handleKey(event:KeyboardEvent){
-   if(event.key==='Escape')setOpen(false);
-   if(chart.current?.contains(event.target as Node) && ['ArrowLeft','ArrowRight'].includes(event.key))setOpen(true);
-  }
+  function handleKey(event:KeyboardEvent){if(event.key==='Escape')setSelected(undefined);}
   document.addEventListener('click',handleClick,true);
   document.addEventListener('keydown',handleKey);
-  return ()=>{
-   document.removeEventListener('click',handleClick,true);
-   document.removeEventListener('keydown',handleKey);
-  };
+  return ()=>{document.removeEventListener('click',handleClick,true);document.removeEventListener('keydown',handleKey);};
  },[]);
  const data=points.map((p,index)=>({...p,x:index,volume:setVolume(p),label:pointLabel(p)}));
-
- return <><div ref={chart} className="chart" aria-label="Letzte 15 Messwerte">
-  <ResponsiveContainer width="100%" height="100%"><LineChart accessibilityLayer data={data} margin={{top:15,right:10,left:-20,bottom:0}}>
+ const point=selected===undefined?undefined:data[selected];
+ const dot=(color:string)=>(props:{cx?:number;cy?:number;index?:number})=>{
+  const {cx,cy,index}=props;
+  if(cx===undefined||cy===undefined||index===undefined)return <g/>;
+  return <circle key={index} className="recharts-line-dot history-dot" cx={cx} cy={cy} r={index===selected?6:4} fill={color==='#91a096'?'#171f19':color} stroke={color} tabIndex={0} role="button"
+   aria-label={`Details ${data[index].date?observationDate(data[index].date!).toLocaleDateString('de-DE'):data[index].label}`}
+   onClick={()=>setSelected(index)} onKeyDown={event=>{
+    if(event.key==='Enter'||event.key===' '){event.preventDefault();setSelected(index);}
+    if(event.key==='ArrowLeft'||event.key==='ArrowRight'){
+     event.preventDefault();setSelected(Math.max(0,Math.min(data.length-1,(selected??index)+(event.key==='ArrowLeft'?-1:1))));
+    }
+   }}/>;
+ };
+ return <div ref={chart} className="chart" aria-label="Gewicht und Satzvolumen im Verlauf">
+  <ResponsiveContainer width="100%" height="100%"><LineChart accessibilityLayer={false} data={data} margin={{top:15,right:10,left:data.some(p=>p.weight!==undefined)?-20:12,bottom:10}}>
    <CartesianGrid vertical={false} stroke="#303b34"/>
-   <XAxis dataKey="x" type="number" scale="linear" domain={['dataMin','dataMax']} hide/>
-   <YAxis yAxisId="weight" tick={{fill:'#95a599',fontSize:11}} domain={['auto','auto']} axisLine={false} tickLine={false}/>
-   <YAxis yAxisId="reps" orientation="right" width={30} tick={{fill:'#ddc392',fontSize:11}} axisLine={false} tickLine={false}/>
-   <YAxis yAxisId="volume" hide domain={[0,'auto']}/>
-   <Tooltip active={open?undefined:false} cursor={open} trigger="click" labelFormatter={value=>data[Number(value)]?.date?observationDate(data[Number(value)].date!).toLocaleDateString('de-DE'):data[Number(value)]?.label??''}
-    contentStyle={{background:'#202a23',border:'1px solid #43513e',borderRadius:12}}/>
-   <Line yAxisId="weight" type="linear" dataKey="weight" name="Gewicht (kg)" stroke="#c4f786" strokeWidth={3} dot={{fill:'#c4f786',r:4}} activeDot={open && {r:6}}/>
-   <Line yAxisId="reps" type="linear" dataKey="reps" name="Wiederholungen" stroke="#ddc392" strokeWidth={2} activeDot={open} dot={{fill:'#ddc392',r:3}}/>
-   <Line yAxisId="volume" type="linear" dataKey="volume" name="Satzvolumen (kg · Wdh.)" stroke="#9dbdf5" strokeWidth={2} activeDot={open} dot={{r:3}}/>
+   <XAxis dataKey="x" type="number" scale="linear" domain={[0,Math.max(1,data.length-1)]} hide/>
+   <YAxis yAxisId="weight" hide={!data.some(p=>p.weight!==undefined)} tick={{fill:'#95a599',fontSize:11}} domain={['auto','auto']} axisLine={false} tickLine={false}/>
+   <YAxis yAxisId="volume" hide={!data.some(p=>p.volume!==undefined)} orientation="right" width={45} tick={{fill:'#9dbdf5',fontSize:11}} axisLine={false} tickLine={false} domain={[0,data.some(p=>p.volume)?'auto':1]}/>
+   {data.map((p,index)=>p.weight===undefined&&<ReferenceDot key={index} yAxisId="volume" x={index} y={0} ifOverflow="extendDomain" shape={props=>dot('#91a096')({...props,index})}/>)}
+   <Line yAxisId="weight" isAnimationActive={false} type="linear" dataKey="weight" name="Gewicht (kg)" stroke="#c4f786" strokeWidth={3} dot={dot('#c4f786')} activeDot={false}/>
+   <Line yAxisId="volume" isAnimationActive={false} type="linear" dataKey="volume" name="Satzvolumen" stroke="#9dbdf5" strokeWidth={2} dot={dot('#9dbdf5')} activeDot={false}/>
   </LineChart></ResponsiveContainer>
- </div></>;
+  {point&&<div className="point-details" role="status"><strong>{point.date?observationDate(point.date).toLocaleDateString('de-DE'):point.label}</strong>
+   <span>Gewicht: {point.weight?.toLocaleString('de-DE')??'–'} kg</span>
+   <span>Satzvolumen: {point.volume?.toLocaleString('de-DE')??'–'}</span>
+   <span>Wiederholungen: {point.reps}</span></div>}
+ </div>;
 }

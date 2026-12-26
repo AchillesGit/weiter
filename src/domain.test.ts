@@ -122,3 +122,36 @@ test('undated benchmarks remain between the former split and the next training w
   history:[{week:12,reps:8,phase:'5-day' as const,date:'2024-02-18'}]}]};
  assert.deepEqual(rangeTimeline(state,ex).map(p=>p.reps),[8,9,10]);
 });
+
+test('manual cardio counts toward sport only, persists in backups and shares calendar dates with strength',async()=>{
+ const {addCardio,activityStats,activityDates,validState,localDate}=await import('./domain');
+ const now=new Date('2026-03-01T12:00:00');
+ let state=finishWorkout(startWorkout(initial(plan as Exercise[])));
+ state.workouts[0].startedAt=new Date('2026-02-28T12:00:00').toISOString();
+ const workout=structuredClone(state.workouts[0]);
+ state=addCardio(state,' Laufen ','2026-02-28',30,now);
+ state=addCardio(state,'Radfahren','2026-03-01',45,now);
+ assert.equal(state.cardio?.[0].name,'Laufen');
+ assert.deepEqual(state.workouts[0],workout);assert.equal(state.nextDay,2);
+ const restored=JSON.parse(JSON.stringify(state));assert.ok(validState(restored));
+ const stats=activityStats(activitySessions(restored),activityDates(now.getTime()));
+ assert.equal(stats.visible.length,3);assert.equal(stats.strength,1);
+ assert.equal(stats.strengthAverage,.25);assert.equal(stats.sportAverage,.75);
+ assert.equal(activitySessions(state).filter(s=>s.kind==='cardio').length,2);
+ const feb=activityStats(activitySessions(state),activityDates(now.getTime(),'2026-02'));
+ assert.equal(feb.visible.length,2);assert.equal(feb.strength,1);assert.equal(feb.sportAverage,.5);
+ const deleted={...state,cardio:state.cardio?.filter(c=>c.id!==state.cardio?.[0].id)};
+ assert.equal(activityStats(activitySessions(deleted),activityDates(now.getTime())).sportAverage,.5);
+ assert.equal(localDate(now),'2026-03-01');
+ assert.equal(validState(initial(plan as Exercise[])),true);
+});
+
+test('invalid manual cardio and malformed backups are rejected without changing state',async()=>{
+ const {addCardio,validState}=await import('./domain');
+ const state=initial(plan as Exercise[]),before=structuredClone(state),now=new Date('2026-03-01T12:00:00');
+ for(const [name,date,minutes] of [['','2026-03-01',30],['Run','2026-02-30',30],['Run','2026-03-02',30],['Run','2026-03-01',0],['Run','2026-03-01',NaN],['Run','2026-03-01',1.5],['Run','2026-03-01',1441]] as const){
+  assert.throws(()=>addCardio(state,name,date,minutes,now));
+ }
+ assert.deepEqual(state,before);
+ for(const cardio of [null,{},[null],[{id:'a',name:'Run',date:'2026-02-30',minutes:30}]])assert.equal(validState({...state,cardio}),false);
+});

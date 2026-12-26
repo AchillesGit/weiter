@@ -1,9 +1,9 @@
 const ROOT = new URL('./', self.registration.scope);
 const PREFIX = `weiter-${ROOT.pathname}-`;
-const CACHE = `${PREFIX}v3`;
+const CACHE = `${PREFIX}v4`;
 const local = (file = '') => new URL(file, ROOT).href;
 self.addEventListener('install', event => {
-  event.waitUntil(caches.open(CACHE).then(cache => cache.addAll([local(), local('icon.svg'), local('manifest.webmanifest')])));
+  event.waitUntil(caches.open(CACHE).then(cache => cache.addAll([local(), local('icon-192.png'), local('icon-180.png'), local('icon-512.png'), local('icon-maskable-512.png'), local('manifest.webmanifest')])));
   self.skipWaiting();
 });
 self.addEventListener('activate', event => {
@@ -31,7 +31,7 @@ self.addEventListener('fetch', event => {
 self.addEventListener('push', event => {
   let payload = {title:'Pause vorbei',body:'Bereit für den nächsten Satz.'};
   try {payload = {...payload, ...event.data.json()};} catch {}
-  event.waitUntil(self.registration.showNotification(payload.title, {body:payload.body,icon:local('icon.svg'),tag:payload.kind==='inactivity'?'weiter-inactivity':'weiter-rest',data:{url:local()}}));
+  event.waitUntil(self.registration.showNotification(payload.title, {body:payload.body,icon:local('icon-192.png'),tag:payload.kind==='inactivity'?'weiter-inactivity':'weiter-rest',data:{url:local()}}));
 });
 self.addEventListener('notificationclick', event => {
   event.notification.close();
