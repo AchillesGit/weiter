@@ -88,13 +88,20 @@ workout is excluded from that comparison. Missing weights leave gaps rather than
 The rest countdown and skip button remain visible in the header across tabs; the timer disappears
 at zero. The history chart plots only weight and volume; repetitions appear in point details.
 
-Activity accepts manual cardio sessions with a sport, local calendar date and duration. Both
-strength and cardio appear in the calendar and session list. **Ø Kraft / Woche** counts completed
-strength sessions (including dated imports); **Ø Sport / Woche** counts strength plus cardio.
-Both averages use the selected period divided by seven, and multiple sessions on one day count
-separately. Cardio can be deleted from the list and is included in local storage, JSON backups and
-the existing explicit cloud synchronization without a database migration. Older backups without
-cardio remain valid.
+Activity is a calendar with two summary cards: total sessions and weekly averages for strength
+and all sport. Select a past or current day and use the inline **Cardio hinzufügen / entfernen**
+action. There is no cardio form or session list. Green dots mark strength and blue dots mark
+cardio; both can appear on one day. Strength days keep their green background. New cardio marks
+store only an ID and local calendar date. Existing named/duration-based entries still load and
+retain their metadata; removing a date removes its cardio entries together. Future dates cannot
+be marked. Weekly averages use the selected period divided by seven. Cardio remains included in
+local storage, backups and the existing explicit cloud synchronization without a database migration.
+
+Historical split names are hidden; undated history details show only their original week.
+Internal phase metadata remains for chronological ordering and import compatibility.
+The month input fills the same width as the cards. The mobile viewport locks zoom, touch-action
+allows scrolling without pinch zoom, and Safari gesture events are suppressed. Form controls
+use mobile-safe font sizes to avoid automatic focus zoom.
 
 The default icon is the standalone dumbbell, inspired by the warm illustration style in
 [FlolesJournal](https://github.com/AchillesGit/FlolesJournal). The two proposals are in `design/`.

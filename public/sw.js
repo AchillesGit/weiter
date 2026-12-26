@@ -1,6 +1,6 @@
 const ROOT = new URL('./', self.registration.scope);
 const PREFIX = `weiter-${ROOT.pathname}-`;
-const CACHE = `${PREFIX}v5`;
+const CACHE = `${PREFIX}v6`;
 const local = (file = '') => new URL(file, ROOT).href;
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll([local(), local('icon-192.png'), local('icon-180.png'), local('icon-512.png'), local('icon-maskable-512.png'), local('manifest.webmanifest')])));
