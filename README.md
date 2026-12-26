@@ -96,7 +96,7 @@ separately. Cardio can be deleted from the list and is included in local storage
 the existing explicit cloud synchronization without a database migration. Older backups without
 cardio remain valid.
 
-The default icon is the dog with a dumbbell, inspired by the dog illustration in
+The default icon is the standalone dumbbell, inspired by the warm illustration style in
 [FlolesJournal](https://github.com/AchillesGit/FlolesJournal). The two proposals are in `design/`.
 Header, favicon, Apple touch icon, notifications and PWA manifest use matching PNG assets;
 a separate padded maskable asset protects the illustration when launchers crop the icon.
