@@ -52,7 +52,7 @@ test('historical phases precede current weeks without affecting training default
  s={...s,archive:[old]};s=startWorkout(s);s=logSet(s,12,25);
  const points=timeline(s,'d1-e1');assert.equal(points.length,8);assert.equal(points[0].phase,'5-day');assert.equal(points[1].phase,'4-day');assert.equal(points.at(-1)?.phase,'app');
  assert.equal(s.plan.length,28);assert.equal(s.nextDay,1);assert.equal(lastPoint(initial(plan as Exercise[]),'d1-e1')?.weight,20);
- assert.equal(pointLabel(points[0]),'5er · W1');assert.equal(pointLabel(points[1]),'4er · W1');
+ assert.equal(pointLabel(points[0]),'Woche 1');assert.equal(pointLabel(points[1]),'Woche 1');
 });
 test('archive-only replacement with reps-only data is visible without inventing a weight',()=>{
  const s=initial(plan as Exercise[]);s.archive=[{...s.plan[0],id:'old-bodyweight',day:5,history:[{week:9,reps:10,phase:'5-day'}]}];
@@ -101,7 +101,7 @@ test('dated history groups exercise rows into local training days and keeps the 
  assert.equal(sessions.length,1);
  assert.equal(sessions[0].day,5);
  assert.equal(sessions[0].date.getDate(),29);
- assert.equal(sessions[0].detail,'5er · W2');
+ assert.equal(sessions[0].detail,'Woche 2');
  const finished=finishWorkout(startWorkout(state));
  finished.workouts[0].startedAt=observationDate(point.date).toISOString();
  assert.deepEqual(activitySessions(finished).map(s=>s.imported),[false]);
@@ -123,35 +123,46 @@ test('undated benchmarks remain between the former split and the next training w
  assert.deepEqual(rangeTimeline(state,ex).map(p=>p.reps),[8,9,10]);
 });
 
-test('manual cardio counts toward sport only, persists in backups and shares calendar dates with strength',async()=>{
- const {addCardio,activityStats,activityDates,validState,localDate}=await import('./domain');
+test('calendar cardio toggles a date without a form and updates only the sport average',async()=>{
+ const {toggleCardio,activityStats,activityDates,validState,localDate}=await import('./domain');
  const now=new Date('2026-03-01T12:00:00');
  let state=finishWorkout(startWorkout(initial(plan as Exercise[])));
  state.workouts[0].startedAt=new Date('2026-02-28T12:00:00').toISOString();
  const workout=structuredClone(state.workouts[0]);
- state=addCardio(state,' Laufen ','2026-02-28',30,now);
- state=addCardio(state,'Radfahren','2026-03-01',45,now);
- assert.equal(state.cardio?.[0].name,'Laufen');
+ state=toggleCardio(state,'2026-02-28',now);
+ state=toggleCardio(state,'2026-03-01',now);
+ assert.equal(state.cardio?.[0].name,undefined);assert.equal(state.cardio?.[0].minutes,undefined);
  assert.deepEqual(state.workouts[0],workout);assert.equal(state.nextDay,2);
  const restored=JSON.parse(JSON.stringify(state));assert.ok(validState(restored));
  const stats=activityStats(activitySessions(restored),activityDates(now.getTime()));
  assert.equal(stats.visible.length,3);assert.equal(stats.strength,1);
  assert.equal(stats.strengthAverage,.25);assert.equal(stats.sportAverage,.75);
- assert.equal(activitySessions(state).filter(s=>s.kind==='cardio').length,2);
  const feb=activityStats(activitySessions(state),activityDates(now.getTime(),'2026-02'));
  assert.equal(feb.visible.length,2);assert.equal(feb.strength,1);assert.equal(feb.sportAverage,.5);
- const deleted={...state,cardio:state.cardio?.filter(c=>c.id!==state.cardio?.[0].id)};
- assert.equal(activityStats(activitySessions(deleted),activityDates(now.getTime())).sportAverage,.5);
- assert.equal(localDate(now),'2026-03-01');
- assert.equal(validState(initial(plan as Exercise[])),true);
+ const removed=toggleCardio(state,'2026-02-28',now);
+ assert.equal(removed.cardio?.length,1);assert.equal(removed.cardio?.[0].date,'2026-03-01');
+ assert.equal(activityStats(activitySessions(removed),activityDates(now.getTime())).sportAverage,.5);
+ assert.equal(localDate(now),'2026-03-01');assert.equal(validState(initial(plan as Exercise[])),true);
 });
 
-test('invalid manual cardio and malformed backups are rejected without changing state',async()=>{
- const {addCardio,validState}=await import('./domain');
+test('legacy named cardio survives loading and toggles off by calendar date, including multiple sessions',async()=>{
+ const {toggleCardio,validState}=await import('./domain');
+ const now=new Date('2026-03-01T12:00:00');
+ const state={...initial(plan as Exercise[]),cardio:[
+  {id:'run',date:'2026-02-28',name:'Laufen',minutes:30},
+  {id:'swim',date:'2026-02-28',name:'Schwimmen',minutes:20},
+  {id:'cycle',date:'2026-03-01',name:'Radfahren',minutes:45}
+ ]};
+ assert.equal(validState(state),true);assert.equal(activitySessions(state).filter(s=>s.kind==='cardio').length,3);
+ const next=toggleCardio(state,'2026-02-28',now);
+ assert.deepEqual(next.cardio,[state.cardio[2]]);assert.equal(state.cardio.length,3);
+ assert.deepEqual(toggleCardio(next,'2026-02-28',now).cardio?.map(c=>c.date),['2026-03-01','2026-02-28']);
+});
+
+test('calendar cardio rejects invalid or future dates and malformed backups without changing state',async()=>{
+ const {toggleCardio,validState}=await import('./domain');
  const state=initial(plan as Exercise[]),before=structuredClone(state),now=new Date('2026-03-01T12:00:00');
- for(const [name,date,minutes] of [['','2026-03-01',30],['Run','2026-02-30',30],['Run','2026-03-02',30],['Run','2026-03-01',0],['Run','2026-03-01',NaN],['Run','2026-03-01',1.5],['Run','2026-03-01',1441]] as const){
-  assert.throws(()=>addCardio(state,name,date,minutes,now));
- }
+ for(const date of ['','not-a-date','2026-02-30','2026-03-02','2026-3-1'])assert.throws(()=>toggleCardio(state,date,now));
  assert.deepEqual(state,before);
- for(const cardio of [null,{},[null],[{id:'a',name:'Run',date:'2026-02-30',minutes:30}]])assert.equal(validState({...state,cardio}),false);
+ for(const cardio of [null,{},[null],[{id:'a',date:'2026-02-30'}],[{id:'a',date:'2026-03-01',minutes:0}],[{id:'a',date:'2026-03-01',name:''}]])assert.equal(validState({...state,cardio}),false);
 });
