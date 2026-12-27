@@ -2,7 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import plan from './demo-plan.json';
 import {activitySessions,finishWorkout,initial,logSet,mergeActivityImports,recoverWorkoutBackups,startWorkout,toggleCardio,validState,type Exercise,type State} from './domain';
-import {prepareCloudState,SnapshotQueue,SyncConflict} from './stateSync';
+import {advancesCloud,prepareCloudState,saveSnapshot,SnapshotQueue,SyncConflict} from './stateSync';
 const seed={plan:plan as Exercise[],archive:[]};
 const markers=[{id:'padel',date:'2026-12-22',kind:'cardio' as const},{id:'reported',date:'2026-12-22',kind:'strength' as const,estimated:true}];
 const base=()=>initial(seed.plan);
@@ -104,4 +104,47 @@ test('legacy Chrome data can safely join a workoutless recovery backup already o
  assert.deepEqual(prepared.state.dismissedActivityImports,['padel']);
  // The special adoption applies only to a device without any prior cloud revision.
  assert.equal(prepareCloudState(local,remote,seed,1,null).conflict,true);
+});
+
+test('known phone keeps completed local progress after losing an upload acknowledgement',()=>{
+ const cloud=logSet(startWorkout(base()),10,25);
+ const local=finishWorkout(logSet(cloud,10,25));
+ const prepared=prepareCloudState(local,{revision:10,data:cloud},seed,9,null);
+ assert.equal(prepared.conflict,false);
+ assert.deepEqual(prepared.state.workouts,local.workouts);
+ assert.equal(prepared.state.activeId,undefined);
+ assert.equal(prepareCloudState(local,{revision:10,data:cloud},seed,0,null).conflict,true);
+});
+
+test('an accepted upload with a lost response is acknowledged without another write',async()=>{
+ const local=logSet(startWorkout(base()),10,25);
+ const revision=await saveSnapshot(local,9,async()=>({data:local,revision:10}),async()=>{assert.fail('duplicate upload');},()=>{assert.fail('unnecessary backup');});
+ assert.equal(revision,10);
+});
+
+test('local completion retries against an advanced cloud revision after backing it up',async()=>{
+ const cloud=logSet(startWorkout(base()),10,25),local=finishWorkout(cloud);
+ const events:string[]=[];
+ const revision=await saveSnapshot(local,9,async()=>({data:cloud,revision:10}),async(snapshot,expected)=>{
+  events.push('write');assert.equal(expected,10);assert.deepEqual(snapshot,local);return 11;
+ },remote=>{events.push('backup');assert.deepEqual(remote.data,cloud);});
+ assert.equal(revision,11);assert.deepEqual(events,['backup','write']);
+});
+
+test('old, empty and conflicting local snapshots cannot silently replace cloud progress',async()=>{
+ const cloud=logSet(startWorkout(base()),10,25);
+ const different=structuredClone(cloud);different.workouts[0].entries[cloud.workouts[0].current].weight=99;
+ for(const local of [base(),startWorkout(base()),different]){
+  await assert.rejects(saveSnapshot(local,9,async()=>({data:cloud,revision:10}),async()=>{assert.fail('unsafe overwrite');},()=>{}),SyncConflict);
+ }
+ assert.equal(advancesCloud(cloud,finishWorkout(cloud)),false);
+});
+
+test('concurrent revisions are reread and transport errors leave the save queued',async()=>{
+ const local=finishWorkout(logSet(startWorkout(base()),10,25));
+ const cloud={data:base(),revision:3};let writes=0,reads=0;
+ assert.equal(await saveSnapshot(local,3,async()=>{reads++;return cloud;},async()=>++writes===1?null:4,()=>{}),4);
+ assert.equal(reads,2);
+ await assert.rejects(saveSnapshot(local,3,async()=>cloud,async()=>{throw Error('offline');},()=>{}),/offline/);
+ await assert.rejects(saveSnapshot(local,2,async()=>cloud,async()=>{assert.fail('backup must finish first');},()=>{throw Error('storage full');}),/storage full/);
 });

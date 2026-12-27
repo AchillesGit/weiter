@@ -135,3 +135,16 @@ reported strength dates and only when their original workout IDs are missing. Ex
 sessions take precedence over same-day markers. Imported cardio can be dismissed; its ID remains
 in `dismissedActivityImports` so later loads do not restore an intentionally removed mark.
 Calendar import data stays in the authenticated database and is never bundled in the public app.
+
+## Synchronization recovery
+
+The known tracking phone automatically keeps local workout progress when it contains
+all cloud workouts and recorded sets. Lost upload responses are reconciled by comparing
+snapshots before retrying; writes still use revision checks and run one at a time.
+Before replacing a divergent older cloud snapshot, the app retains up to three copies
+under the per-account `weiter-cloud-backups-*` browser storage key. New installations
+restore the cloud state. Incomparable edits require an explicit choice under Mehr;
+the confirmation uploads this device's state after retaining the cloud copy.
+Ordinary successful saves are silent. A small warning remains during failures and
+clears after recovery. Browser backups are local to that browser; JSON export remains
+available for a separate backup.

@@ -2,16 +2,51 @@ import {initial,mergeActivityImports,recoverWorkoutBackups,validState,withHistor
 
 export type RemoteState={data:State;revision:number};
 export class SyncConflict extends Error {}
-export function stateFingerprint(state:State):string {
+export function stateFingerprint(state:unknown):string {
  return JSON.stringify(state,(_,value)=>value&&typeof value==='object'&&!Array.isArray(value)?Object.fromEntries(Object.keys(value).sort().map(key=>[key,value[key]])):value);
 }
-export function prepareCloudState(local:State|undefined,remote:RemoteState|null,seed:{plan:Exercise[];archive?:Exercise[]},knownRevision:number,lastSaved:string|null,backups:State[]=[],preferCloud=false) {
+// A newer local snapshot may finish an upload whose acknowledgement was lost.
+// Only adopt it automatically when every cloud workout and recorded set survives.
+export function advancesCloud(local:State,remote:State):boolean {
+ const stable=(s:State)=>{const {workouts,activeId,timer,nextDay,...rest}=s;return rest;};
+ if(stateFingerprint(stable(local))!==stateFingerprint(stable(remote)))return false;
+ return remote.workouts.every(old=>{
+  const next=local.workouts.find(w=>w.id===old.id);
+  if(!next||next.startedAt!==old.startedAt||next.day!==old.day)return false;
+  if(old.finishedAt&&stateFingerprint(old)!==stateFingerprint(next))return false;
+  return Object.entries(old.entries).every(([id,entry])=>{
+   const newer=next.entries[id];
+   return newer&&newer.setsDone>=entry.setsDone
+    &&(entry.reps===undefined||newer.reps===entry.reps)
+    &&(entry.weight===undefined||newer.weight===entry.weight)
+    &&(entry.status!=='done'||newer.status==='done')
+    &&(entry.status!=='skipped'||newer.status==='skipped');
+  });
+ });
+}
+
+export async function saveSnapshot(snapshot:State,expected:number,read:()=>Promise<RemoteState|null>,write:(state:State,revision:number)=>Promise<number|null>,backup:(remote:RemoteState)=>void):Promise<number> {
+ for(let attempt=0;attempt<3;attempt++){
+  const remote=await read();
+  if(remote&&!validState(remote.data))throw Error('Cloud-Datenformat nicht unterstützt.');
+  if(remote&&stateFingerprint(remote.data)===stateFingerprint(snapshot))return remote.revision;
+  if((remote?.revision??0)!==expected){
+   if(!remote||expected===0||!advancesCloud(snapshot,remote.data))throw new SyncConflict();
+   backup(remote);expected=remote.revision;
+  }
+  const revision=await write(snapshot,expected);
+  if(revision!==null)return revision;
+ }
+ throw Error('Cloud-Sicherung wird erneut versucht.');
+}
+export function prepareCloudState(local:State|undefined,remote:RemoteState|null,seed:{plan:Exercise[];archive?:Exercise[]},knownRevision:number,lastSaved:string|null,backups:State[]=[],preferCloud=false,preferLocal=false) {
  if(remote&&!validState(remote.data))throw Error('Cloud-Datenformat nicht unterstützt.');
  const importOnly=!!(remote&&remote.data.workouts.length===0&&(remote.data.activityImportOnly===true||(knownRevision===0&&local?.workouts.length&&remote.data.activityImports?.length)));
  const emptyLocal=!!local&&!local.workouts.length&&!local.cardio?.length&&!local.activityImports?.length&&!local.dismissedActivityImports?.length;
- const conflict=!!(local&&!emptyLocal&&remote&&!importOnly&&knownRevision!==remote.revision&&lastSaved!==stateFingerprint(local)&&lastSaved!==JSON.stringify(local)&&stateFingerprint(local)!==stateFingerprint(remote.data)&&!preferCloud);
+ const localAdvances=!!(local&&remote&&knownRevision>0&&advancesCloud(local,remote.data));
+ const conflict=!!(local&&!emptyLocal&&remote&&!importOnly&&knownRevision!==remote.revision&&lastSaved!==stateFingerprint(local)&&lastSaved!==JSON.stringify(local)&&stateFingerprint(local)!==stateFingerprint(remote.data)&&!preferCloud&&!preferLocal&&!localAdvances);
  let state=local??initial(seed.plan);
- if(remote&&!importOnly&&(!local||emptyLocal||preferCloud||(!conflict&&knownRevision!==remote.revision)))state=remote.data;
+ if(remote&&!importOnly&&!preferLocal&&(!local||emptyLocal||preferCloud||(!conflict&&!localAdvances&&knownRevision!==remote.revision)))state=remote.data;
  state={...state,plan:withHistoryDates(state.plan,seed.plan),archive:seed.archive??state.archive};
  if(importOnly&&remote){
   const localDates=new Set((state.cardio??[]).map(c=>c.date));

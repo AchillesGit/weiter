@@ -34,6 +34,7 @@ header{margin-bottom:26px}.page-heading{margin-bottom:22px}.page-heading h1{font
  border-radius: 22px;
  box-shadow: inset 0 1px 0 #ffffff24, 0 8px 28px #0005;
 }
+.toast { cursor: pointer; touch-action: manipulation; }
 .toast > span { flex: 1; overflow-wrap: anywhere; }
 .toast button {
  display: grid;
@@ -69,8 +70,8 @@ header{margin-bottom:26px}.page-heading{margin-bottom:22px}.page-heading h1{font
 /* Compact session header and first-set history. */
 header{gap:10px;position:sticky;top:env(safe-area-inset-top,0px);z-index:35;background:#101513;padding:10px 0;margin-top:-10px}
 .brand{flex-shrink:0}.brand-icon{object-fit:cover;transform:none;border-radius:11px;background:#fff4dc}
-.header-timer{margin-left:auto;position:relative;display:flex;align-items:center;gap:6px;border:1px solid #485d38;border-radius:11px;background:#24341e;color:var(--accent);height:44px;padding:0 6px 0 10px;overflow:hidden;flex-shrink:0}
-.header-timer strong{font-size:17px;font-variant-numeric:tabular-nums;letter-spacing:-.4px}
+.header-timer{width:128px;margin-left:auto;position:relative;display:flex;align-items:center;gap:6px;border:1px solid #485d38;border-radius:11px;background:#24341e;color:var(--accent);height:44px;padding:0 6px 0 10px;overflow:hidden;flex-shrink:0}
+.header-timer strong{width:5ch;text-align:center;flex-shrink:0;font-size:17px;font-variant-numeric:tabular-nums;letter-spacing:-.4px}
 .header-timer .icon-btn{min-width:32px;min-height:40px;padding:6px;color:var(--accent)}
 .header-timer .rest-progress{left:0;bottom:0;width:100%;height:2px;background:#354b2b;border-radius:0}
 .header-timer .rest-progress::-webkit-progress-bar{background:#354b2b}.header-timer .rest-progress::-webkit-progress-value{background:var(--accent)}.header-timer .rest-progress::-moz-progress-bar{background:var(--accent)}
@@ -84,7 +85,7 @@ header{gap:10px;position:sticky;top:env(safe-area-inset-top,0px);z-index:35;back
 
 
 
-@media(max-width:360px){.brand{font-size:26px}.brand-icon{width:31px;height:31px;margin-right:7px}.header-timer{gap:4px;padding-left:7px}.header-timer>svg{display:none}.workout-menu summary{padding:6px}}
+@media(max-width:360px){.brand{font-size:26px}.brand-icon{width:31px;height:31px;margin-right:7px}.header-timer{width:112px;gap:4px;padding-left:7px}.header-timer>svg{display:none}.workout-menu summary{padding:6px}}
 .chart{position:relative}.chart .point-details{position:absolute;top:8px;right:4px;max-width:calc(100% - 8px);pointer-events:auto}.history-dot{cursor:pointer;outline:none}.history-dot:focus-visible{stroke:#fff;stroke-width:3}
 
 /* Calendar activity editing stays inline, without a separate form or list. */
@@ -117,4 +118,5 @@ html{touch-action:pan-x pan-y}
 
 .calendar-card .section-title{margin-top:0}.calendar-day-action{scroll-margin-bottom:110px}
 
-.cloud-save-status{font-size:11px;line-height:1.5;margin-top:16px;color:#a6b69f}.summary-screen .cloud-save-status{margin:0 0 16px}
+
+.sync-warning{padding:10px 12px;margin:0 0 16px;border:1px solid #806c3d;border-radius:10px;background:#30291a;color:#e5cd94;font-size:12px;line-height:1.5}
