@@ -116,3 +116,5 @@ html{touch-action:pan-x pan-y}
 @media(max-width:650px){.select-label select{font-size:16px}}
 
 .calendar-card .section-title{margin-top:0}.calendar-day-action{scroll-margin-bottom:110px}
+
+.cloud-save-status{font-size:11px;line-height:1.5;margin-top:16px;color:#a6b69f}.summary-screen .cloud-save-status{margin:0 0 16px}

@@ -2,7 +2,7 @@
 
 A personal workout companion built with React, TypeScript, Vite and Supabase.
 
-Track the first set, move through a rolling four-day plan, time your rests and see weight and first-set volume trends together. Includes local persistence, JSON backups and explicit cloud synchronization with revision checks.
+Track the first set, move through a rolling four-day plan, time your rests and see weight and first-set volume trends together. Includes local persistence, JSON backups and automatic cloud synchronization with revision checks.
 
 ## Development
 
@@ -42,7 +42,7 @@ Before moving to another hostname, update Supabase Auth's Site URL and redirect 
 - History opens the active exercise and repetition range when entered during a workout. Exercise names appear once; range buttons select separate histories, merging matching positions only when the name, repetition range and weight convention agree.
 - Weight and first-set volume charts with tappable values, repetitions and dates, an unlabeled observation axis and dismissible point details. No redundant entry list.
 - Private historical training phases from `training_seed.archive`: previous five-day split, exercise substitutions and repetitions-only entries. Matching positions precede the current four-day phase; archive-only exercises stay selectable. This read-only archive never changes the active plan or invents workout dates.
-- Local storage, JSON backup, manual cloud synchronization.
+- Local storage, JSON backup and automatic cloud synchronization after edits and completed workouts.
 - Web push subscriptions, private alarm queue and authenticated server dispatcher.
 
 Cloud login and push delivery should be verified on a real iPhone after installing the PWA. Full plan editing and multi-user support are outside version 0.1.
@@ -95,7 +95,7 @@ cardio; both can appear on one day. Strength days keep their green background. N
 store only an ID and local calendar date. Existing named/duration-based entries still load and
 retain their metadata; removing a date removes its cardio entries together. Future dates cannot
 be marked. Weekly averages use the selected period divided by seven. Cardio remains included in
-local storage, backups and the existing explicit cloud synchronization without a database migration.
+local storage, backups and the automatic cloud synchronization without a database migration.
 
 Historical split names are hidden; undated history details show only their original week.
 Internal phase metadata remains for chronological ordering and import compatibility.
@@ -110,3 +110,28 @@ a separate padded maskable asset protects the illustration when launchers crop t
 An existing iOS home-screen shortcut may need to be added again to refresh its saved icon.
 
 The active exercise card has no defer or skip actions. Early finish and discard remain in the header menu.
+
+## Automatic backup and private activity imports
+
+Authenticated state changes are queued for cloud backup after a short debounce; completing a
+workout flushes immediately. A single writer serializes revisions, retaining the newest state
+while a previous request is in flight. Offline or failed requests keep the local state and retry
+on reconnection, every ten seconds and when leaving the page. A completed-workout summary shows
+whether the cloud has acknowledged the save. Without a connection, local persistence remains the
+pending queue until the next successful retry or app launch.
+
+Startup restores a real cloud backup on a fresh installation. Dirty local and independently
+changed cloud states are never silently overwritten: revision conflicts stop automatic writes
+and preserve both copies for the explicit synchronization control under **Mehr**. Browser-local
+copies are retained before a deliberate cloud replacement. Cloud writes use compare-and-swap
+on the existing revision column; no database schema or permissions change is required.
+
+Private calendar imports and user-reported recovery dates can be staged in the existing
+`training_state.data.activityImports` array. An import-only row (`activityImportOnly: true`,
+no workouts) merges those dates into the local state without replacing workouts, timers or plan
+progress. The marker contains only an ID, local date, kind and optional provenance/estimated flag;
+it never creates fictional exercise performance. Completed local backups are recovered only for
+reported strength dates and only when their original workout IDs are missing. Existing recorded
+sessions take precedence over same-day markers. Imported cardio can be dismissed; its ID remains
+in `dismissedActivityImports` so later loads do not restore an intentionally removed mark.
+Calendar import data stays in the authenticated database and is never bundled in the public app.

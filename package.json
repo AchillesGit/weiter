@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "vite --host 127.0.0.1",
     "build": "tsc --noEmit && vite build",
-    "test": "tsx --test src/domain.test.ts src/auth.test.ts"
+    "test": "tsx --test src/domain.test.ts src/auth.test.ts src/stateSync.test.ts"
   },
   "dependencies": {
     "@supabase/supabase-js": "2.89.0",
