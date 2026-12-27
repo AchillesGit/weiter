@@ -3,7 +3,8 @@ export type Exercise={id:string;day:number;order:number;name:string;prescription
 export type Entry={setsDone:number;status:'open'|'done'|'skipped';reps?:number;weight?:number};
 export type Workout={id:string;day:number;startedAt:string;finishedAt?:string;lastTrackedAt?:string;entries:Record<string,Entry>;order:string[];current:string};
 export type CardioSession={id:string;date:string;name?:string;minutes?:number};
-export type State={version:1;cardio?:CardioSession[];nextDay:number;plan:Exercise[];archive?:Exercise[];workouts:Workout[];activeId?:string;timer?:{end:number;label:string;duration?:number};};
+export type ActivityImport={id:string;date:string;kind:'strength'|'cardio';source?:string;estimated?:boolean};
+export type State={version:1;activityImports?:ActivityImport[];dismissedActivityImports?:string[];activityImportOnly?:boolean;cardio?:CardioSession[];nextDay:number;plan:Exercise[];archive?:Exercise[];workouts:Workout[];activeId?:string;timer?:{end:number;label:string;duration?:number};};
 export const initial=(plan:Exercise[]):State=>({version:1,nextDay:1,plan,workouts:[]});
 export function lastPoint(s:State,id:string):Point|undefined {for(const w of [...s.workouts].reverse()){const e=w.entries[id];if(e?.weight!==undefined&&e.reps!==undefined&&e.status!=='skipped')return {weight:e.weight,reps:e.reps,date:w.startedAt};}return s.plan.find(e=>e.id===id)?.history.at(-1);}
 export function startWorkout(s:State):State {if(s.activeId)return s;const order=s.plan.filter(e=>e.day===s.nextDay).sort((a,b)=>a.order-b.order).map(e=>e.id);const w:Workout={id:crypto.randomUUID(),day:s.nextDay,startedAt:new Date().toISOString(),entries:Object.fromEntries(order.map(id=>[id,{setsDone:0,status:'open'}])),order,current:order[0]};return {...s,activeId:w.id,workouts:[...s.workouts,w]};}
@@ -43,7 +44,7 @@ export function timeline(s:State,id:string):Point[]{
  return [...previous,...(s.plan.find(e=>e.id===id)?.history??[]).map(p=>({...p,phase:'4-day' as const})),...s.workouts.flatMap(w=>{const e=w.entries[id];return e?.status!=='skipped'&&e?.weight!==undefined&&e?.reps!==undefined?[{date:w.startedAt,weight:e.weight,reps:e.reps,phase:'app' as const}]:[]})];
 }
 export function pointLabel(p:Point){return p.week?`Woche ${p.week}`:new Date(p.date!).toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit'});}
-export function validState(v:unknown):v is State {if(!v||typeof v!=='object')return false;const s=v as State;return s.version===1&&Number.isInteger(s.nextDay)&&s.nextDay>=1&&s.nextDay<=4&&Array.isArray(s.plan)&&s.plan.length>0&&s.plan.every(e=>typeof e.id==='string'&&typeof e.name==='string'&&Array.isArray(e.history)&&e.day>=1&&e.day<=4&&e.sets>=1&&e.rest>=0)&&(s.cardio===undefined||(Array.isArray(s.cardio)&&s.cardio.every(validCardio)))&&Array.isArray(s.workouts)&&s.workouts.every(w=>typeof w.id==='string'&&typeof w.entries==='object'&&w.entries!==null&&Array.isArray(w.order));}
+export function validState(v:unknown):v is State {if(!v||typeof v!=='object')return false;const s=v as State;return s.version===1&&Number.isInteger(s.nextDay)&&s.nextDay>=1&&s.nextDay<=4&&Array.isArray(s.plan)&&s.plan.length>0&&s.plan.every(e=>typeof e.id==='string'&&typeof e.name==='string'&&Array.isArray(e.history)&&e.day>=1&&e.day<=4&&e.sets>=1&&e.rest>=0)&&(s.activityImports===undefined||(Array.isArray(s.activityImports)&&s.activityImports.every(validActivityImport)))&&(s.dismissedActivityImports===undefined||(Array.isArray(s.dismissedActivityImports)&&s.dismissedActivityImports.every(id=>typeof id==='string')))&&(s.cardio===undefined||(Array.isArray(s.cardio)&&s.cardio.every(validCardio)))&&Array.isArray(s.workouts)&&s.workouts.every(w=>typeof w.id==='string'&&typeof w.entries==='object'&&w.entries!==null&&Array.isArray(w.order));}
 
 export const setVolume=(p:{weight?:number;reps:number})=>p.weight===undefined?undefined:p.weight*p.reps;
 export function workoutSummary(s:State,w:Workout){
@@ -97,7 +98,16 @@ export function activitySessions(state:State):ActivitySession[]{
   }
  }
  const cardio=(state.cardio??[]).map(c=>({id:c.id,day:0,date:observationDate(c.date),detail:c.minutes===undefined?'':`${c.minutes} Min.`,imported:false,kind:'cardio' as const,name:c.name}));
- return [...sessions,...imported.values(),...cardio].sort((a,b)=>a.date.getTime()-b.date.getTime());
+ const all:ActivitySession[]=[...sessions,...imported.values(),...cardio];
+ const recordedKinds=new Set(all.map(s=>`${s.kind}:${localDate(s.date)}`));
+ const dismissed=new Set(state.dismissedActivityImports??[]);
+ for(const item of state.activityImports??[]){
+  const key=`${item.kind}:${item.date}`;
+  if(dismissed.has(item.id)||recordedKinds.has(key))continue;
+  all.push({id:item.id,day:0,date:observationDate(item.date),detail:'',imported:true,kind:item.kind});
+  recordedKinds.add(key);
+ }
+ return all.sort((a,b)=>a.date.getTime()-b.date.getTime());
 }
 
 function validCardio(value:unknown):value is CardioSession {
@@ -116,7 +126,9 @@ export function toggleCardio(s:State,date:string,now=new Date()):State {
  const session={id:crypto.randomUUID(),date};
  if(!validCardio(session)||date>localDate(now))throw Error('Bitte einen gültigen Kalendertag bis heute wählen.');
  const cardio=s.cardio??[];
- return {...s,cardio:cardio.some(c=>c.date===date)?cardio.filter(c=>c.date!==date):[...cardio,session]};
+ const imported=(s.activityImports??[]).filter(item=>item.kind==='cardio'&&item.date===date&&!(s.dismissedActivityImports??[]).includes(item.id));
+ if(cardio.some(c=>c.date===date)||imported.length)return {...s,cardio:cardio.filter(c=>c.date!==date),dismissedActivityImports:[...new Set([...(s.dismissedActivityImports??[]),...imported.map(item=>item.id)])]};
+ return {...s,cardio:[...cardio,session]};
 }
 export function activityStats(sessions:ReturnType<typeof activitySessions>,days:Date[]) {
  const dates=new Set(days.map(d=>d.toDateString()));
@@ -124,4 +136,31 @@ export function activityStats(sessions:ReturnType<typeof activitySessions>,days:
  const strength=visible.filter(s=>s.kind==='strength').length;
  const weeks=days.length/7;
  return {visible,strength,strengthAverage:weeks?strength/weeks:0,sportAverage:weeks?visible.length/weeks:0};
+}
+
+function validActivityImport(value:unknown):value is ActivityImport {
+ if(!value||typeof value!=='object')return false;
+ const item=value as ActivityImport;
+ return validCardio({id:item.id,date:item.date})&&(item.kind==='cardio'||item.kind==='strength')
+  &&(item.estimated===undefined||typeof item.estimated==='boolean')&&(item.source===undefined||typeof item.source==='string');
+}
+export function mergeActivityImports(s:State,items:unknown):State {
+ if(items===undefined)return s;
+ if(!Array.isArray(items)||!items.every(validActivityImport))throw Error('Die Aktivitätsimporte haben ein ungültiges Format.');
+ const imports=new Map((s.activityImports??[]).map(item=>[item.id,item]));
+ for(const item of items)imports.set(item.id,item);
+ return {...s,activityImports:[...imports.values()]};
+}
+export function recoverWorkoutBackups(s:State,backups:State[]):State {
+ const dates=new Set((s.activityImports??[]).filter(item=>item.kind==='strength').map(item=>item.date));
+ const workouts=[...s.workouts],ids=new Set(workouts.map(w=>w.id));
+ const planIds=new Set(s.plan.map(e=>e.id));
+ for(const backup of backups){
+  for(const w of backup.workouts){
+   if(!w.finishedAt||ids.has(w.id)||!dates.has(localDate(new Date(w.startedAt)))||!w.order.every(id=>planIds.has(id)))continue;
+   if(workouts.some(other=>other.startedAt===w.startedAt&&other.day===w.day))continue;
+   workouts.push(structuredClone(w));ids.add(w.id);
+  }
+ }
+ return {...s,workouts:workouts.sort((a,b)=>Date.parse(a.startedAt)-Date.parse(b.startedAt))};
 }
