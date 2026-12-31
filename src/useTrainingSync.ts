@@ -1,3 +1,4 @@
+import {SyncFailures} from './syncFailures';
 import {useEffect,useRef,useState,type Dispatch,type SetStateAction} from 'react';
 import {cloud} from './cloud';
 import {validState,type State} from './domain';
@@ -21,11 +22,14 @@ export function useTrainingSync(userId:string|undefined,state:State|undefined,se
 
  useEffect(()=>{
   let active=true,loading=false,ready=false;
+  const failures=new SyncFailures();
+  setSyncWarning(undefined);
   queue.current?.stop();queue.current=undefined;
   if(!userId){setSyncWarning(undefined);setSyncBusy(false);manual.current=async()=>{};return;}
   const revisionKey=`weiter-revision-${userId}`,savedKey=`weiter-synced-${userId}`;
   const update=(busy=false,warning?:string)=>{if(active){if(warning)setSyncWarning(warning);setSyncBusy(busy);}};
-  const clearWarning=()=>{if(active)setSyncWarning(undefined);};
+  const clearWarning=()=>{failures.reset();if(active)setSyncWarning(undefined);};
+  const failedAttempt=()=>update(false,failures.failed()?'Cloud-Sicherung ausstehend – lokal gespeichert. Erneuter Versuch folgt.':undefined);
   const conflictLabel='Cloud-Sicherung ausstehend. Dein Stand bleibt lokal erhalten. Unter Mehr synchronisieren.';
   const backupCloud=(remote:RemoteState)=>{
    const key=`weiter-cloud-backups-${userId}`;
@@ -66,7 +70,7 @@ export function useTrainingSync(userId:string|undefined,state:State|undefined,se
     },status=>{
      if(status==='saving')update(true);
      if(status==='saved'){clearWarning();update();}
-     if(status==='retry')update(false,'Cloud-Sicherung ausstehend – lokal gespeichert. Erneuter Versuch folgt.');
+     if(status==='retry')failedAttempt();
      if(status==='conflict')update(false,conflictLabel);
     },(snapshot,revision)=>{
      safeStore(revisionKey,String(revision));safeStore(savedKey,stateFingerprint(snapshot));
@@ -75,6 +79,7 @@ export function useTrainingSync(userId:string|undefined,state:State|undefined,se
     queue.current?.stop();queue.current=writer;ready=true;
     if(prepared.conflict)update(false,conflictLabel);
     else {
+     clearWarning();
      safeStore(revisionKey,String(remote?.revision??0));
      if(writer.isSaved(prepared.state))safeStore(savedKey,stateFingerprint(prepared.state));
      if(writer.isSaved(prepared.state))clearWarning();
@@ -82,7 +87,7 @@ export function useTrainingSync(userId:string|undefined,state:State|undefined,se
     }
     latest.current=prepared.state;setState(prepared.state);
    } catch {
-    update(false,'Cloud-Sicherung ausstehend – lokal gespeichert. Erneuter Versuch folgt.');
+    failedAttempt();
    } finally {loading=false;}
   }
   const flush=()=>{

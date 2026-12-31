@@ -1,18 +1,19 @@
+import {advanceTrainingBlock,validTrainingBlock,withTrainingBlock,type TrainingBlock} from './trainingBlock';
 export type Point={week?:number;date?:string;reps:number;weight?:number;rir?:number;raw?:string;phase?:'5-day'|'4-day'|'app';sourceDay?:number};
 export type Exercise={id:string;day:number;order:number;name:string;prescription:string;sets:number;minReps:number;maxReps:number;progressionAt:number;rest:number;weightKind:string;history:Point[];currentExerciseId?:string};
 export type Entry={setsDone:number;status:'open'|'done'|'skipped';reps?:number;weight?:number};
-export type Workout={id:string;day:number;startedAt:string;finishedAt?:string;lastTrackedAt?:string;entries:Record<string,Entry>;order:string[];current:string};
+export type Workout={id:string;day:number;startedAt:string;finishedAt?:string;lastTrackedAt?:string;entries:Record<string,Entry>;order:string[];current:string;exercises?:Exercise[];blockId?:number};
 export type CardioSession={id:string;date:string;name?:string;minutes?:number};
 export type ActivityImport={id:string;date:string;kind:'strength'|'cardio';source?:string;estimated?:boolean};
-export type State={version:1;activityImports?:ActivityImport[];dismissedActivityImports?:string[];activityImportOnly?:boolean;cardio?:CardioSession[];nextDay:number;plan:Exercise[];archive?:Exercise[];workouts:Workout[];activeId?:string;timer?:{end:number;label:string;duration?:number};};
+export type State={version:1;trainingBlock?:TrainingBlock;basePlan?:Exercise[];focusPlan?:Exercise[];activityImports?:ActivityImport[];dismissedActivityImports?:string[];activityImportOnly?:boolean;cardio?:CardioSession[];nextDay:number;plan:Exercise[];archive?:Exercise[];workouts:Workout[];activeId?:string;timer?:{end:number;label:string;duration?:number};};
 export const initial=(plan:Exercise[]):State=>({version:1,nextDay:1,plan,workouts:[]});
-export function lastPoint(s:State,id:string):Point|undefined {for(const w of [...s.workouts].reverse()){const e=w.entries[id];if(e?.weight!==undefined&&e.reps!==undefined&&e.status!=='skipped')return {weight:e.weight,reps:e.reps,date:w.startedAt};}return s.plan.find(e=>e.id===id)?.history.at(-1);}
-export function startWorkout(s:State):State {if(s.activeId)return s;const order=s.plan.filter(e=>e.day===s.nextDay).sort((a,b)=>a.order-b.order).map(e=>e.id);const w:Workout={id:crypto.randomUUID(),day:s.nextDay,startedAt:new Date().toISOString(),entries:Object.fromEntries(order.map(id=>[id,{setsDone:0,status:'open'}])),order,current:order[0]};return {...s,activeId:w.id,workouts:[...s.workouts,w]};}
+export function lastPoint(s:State,id:string):Point|undefined {for(const w of [...s.workouts].reverse()){const e=w.entries[id];if(e?.weight!==undefined&&e.reps!==undefined&&e.status!=='skipped')return {weight:e.weight,reps:e.reps,date:w.startedAt};}return allExercises(s).find(e=>e.id===id)?.history.at(-1);}
+export function startWorkout(s:State):State {if(s.activeId)return s;s=withTrainingBlock(s);const exercises=s.plan.filter(e=>e.day===s.nextDay).sort((a,b)=>a.order-b.order);const order=exercises.map(e=>e.id);const w:Workout={id:crypto.randomUUID(),day:s.nextDay,startedAt:new Date().toISOString(),entries:Object.fromEntries(order.map(id=>[id,{setsDone:0,status:'open'}])),order,current:order[0],exercises:exercises.map(e=>({...e,history:[]})),blockId:s.trainingBlock!.id};return {...s,activeId:w.id,workouts:[...s.workouts,w]};}
 export function updateWorkout(s:State,fn:(w:Workout)=>Workout):State {return {...s,workouts:s.workouts.map(w=>w.id===s.activeId?fn(structuredClone(w)):w)};}
 function nextOpen(w:Workout):string {const i=w.order.indexOf(w.current);const candidates=[...w.order.slice(i+1),...w.order.slice(0,i)];return candidates.find(id=>w.entries[id].status==='open')??w.current;}
-export function logSet(s:State,reps:number,weight:number,now=Date.now()):State {const w=s.workouts.find(w=>w.id===s.activeId);if(!w)return s;const ex=s.plan.find(e=>e.id===w.current)!;const entry=w.entries[ex.id];if(entry.status!=='open'||entry.setsDone>=ex.sets)return s;if(!Number.isFinite(reps)||!Number.isFinite(weight)||reps<1||reps>200||!Number.isInteger(reps)||weight<0||weight>2000)throw Error('Bitte gültige Wiederholungen und ein Gewicht eingeben.');const next=updateWorkout(s,w=>{const e=w.entries[w.current];if(e.setsDone===0){e.reps=reps;e.weight=weight;}e.setsDone++;if(e.setsDone>=ex.sets){e.status='done';w.current=nextOpen(w);}return w;});const tracked=updateWorkout(next,w=>({...w,lastTrackedAt:new Date(now).toISOString()}));const active=tracked.workouts.find(w=>w.id===tracked.activeId)!;if(active.order.every(id=>active.entries[id].status!=='open'))return finishWorkout(tracked,now);return {...tracked,timer:{end:now+ex.rest*1000,label:ex.name,duration:ex.rest}};}
+export function logSet(s:State,reps:number,weight:number,now=Date.now()):State {const w=s.workouts.find(w=>w.id===s.activeId);if(!w)return s;const ex=workoutExercises(s,w).find(e=>e.id===w.current)!;const entry=w.entries[ex.id];if(entry.status!=='open'||entry.setsDone>=ex.sets)return s;if(!Number.isFinite(reps)||!Number.isFinite(weight)||reps<1||reps>200||!Number.isInteger(reps)||weight<0||weight>2000)throw Error('Bitte gültige Wiederholungen und ein Gewicht eingeben.');const next=updateWorkout(s,w=>{const e=w.entries[w.current];if(e.setsDone===0){e.reps=reps;e.weight=weight;}e.setsDone++;if(e.setsDone>=ex.sets){e.status='done';w.current=nextOpen(w);}return w;});const tracked=updateWorkout(next,w=>({...w,lastTrackedAt:new Date(now).toISOString()}));const active=tracked.workouts.find(w=>w.id===tracked.activeId)!;if(active.order.every(id=>active.entries[id].status!=='open'))return finishWorkout(tracked,now);return {...tracked,timer:{end:now+ex.rest*1000,label:ex.name,duration:ex.rest}};}
 export function skipExercise(s:State,defer:boolean):State{return updateWorkout(s,w=>{const id=w.current;if(defer){w.order=[...w.order.filter(x=>x!==id),id];const other=w.order.find(x=>x!==id&&w.entries[x].status==='open');w.current=other??id;}else{w.entries[id]={setsDone:0,status:'skipped'};w.current=nextOpen(w);}return w;});}
-export function finishWorkout(s:State,now=Date.now()):State {const w=s.workouts.find(w=>w.id===s.activeId);if(!w)return s;const updated=updateWorkout(s,w=>{for(const id of w.order){if(w.entries[id].status==='open'&&w.entries[id].setsDone===0)w.entries[id].status='skipped';}w.finishedAt=new Date(now).toISOString();return w;});return {...updated,activeId:undefined,timer:undefined,nextDay:w.day%4+1};}
+export function finishWorkout(s:State,now=Date.now()):State {const w=s.workouts.find(w=>w.id===s.activeId);if(!w||w.finishedAt)return s;const updated=updateWorkout(s,w=>{for(const id of w.order){if(w.entries[id].status==='open'&&w.entries[id].setsDone===0)w.entries[id].status='skipped';}w.finishedAt=new Date(now).toISOString();return w;});return advanceTrainingBlock({...updated,activeId:undefined,timer:undefined,nextDay:w.day%4+1},w);}
 export const remaining=(end:number,now=Date.now())=>Math.max(0,Math.ceil((end-now)/1000));
 export const formatTime=(seconds:number)=>`${Math.floor(seconds/60)}:${String(seconds%60).padStart(2,'0')}`;
 export function discardWorkout(s:State):State {
@@ -25,7 +26,7 @@ export const rangeKey=(e:Exercise)=>`${e.minReps}:${e.maxReps}:${e.weightKind}`;
 export const rangeLabel=(e:Exercise)=>`${e.minReps===e.maxReps?e.minReps:`${e.minReps}–${e.maxReps}`} Wdh.`;
 export function historyGroups(s:State):Exercise[][] {
  const groups=new Map<string,Exercise[]>();
- for(const e of [...s.plan,...(s.archive??[]).filter(e=>!e.currentExerciseId)]){
+ for(const e of [...allExercises(s),...(s.archive??[]).filter(e=>!e.currentExerciseId)]){
   const key=exerciseKey(e);groups.set(key,[...(groups.get(key)??[]),e]);
  }
  return [...groups.values()];
@@ -41,15 +42,58 @@ export function rangeTimeline(s:State,selected:Exercise):Point[]{
 export function timeline(s:State,id:string):Point[]{
  const archived=s.archive?.find(e=>e.id===id);if(archived)return archived.history;
  const previous=(s.archive??[]).filter(e=>e.currentExerciseId===id).flatMap(e=>e.history);
- return [...previous,...(s.plan.find(e=>e.id===id)?.history??[]).map(p=>({...p,phase:'4-day' as const})),...s.workouts.flatMap(w=>{const e=w.entries[id];return e?.status!=='skipped'&&e?.weight!==undefined&&e?.reps!==undefined?[{date:w.startedAt,weight:e.weight,reps:e.reps,phase:'app' as const}]:[]})];
+ return [...previous,...(allExercises(s).find(e=>e.id===id)?.history??[]).map(p=>({...p,phase:'4-day' as const})),...s.workouts.flatMap(w=>{const e=w.entries[id];return e?.status!=='skipped'&&e?.weight!==undefined&&e?.reps!==undefined?[{date:w.startedAt,weight:e.weight,reps:e.reps,phase:'app' as const}]:[]})];
 }
 export function pointLabel(p:Point){return p.week?`Woche ${p.week}`:new Date(p.date!).toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit'});}
-export function validState(v:unknown):v is State {if(!v||typeof v!=='object')return false;const s=v as State;return s.version===1&&Number.isInteger(s.nextDay)&&s.nextDay>=1&&s.nextDay<=4&&Array.isArray(s.plan)&&s.plan.length>0&&s.plan.every(e=>typeof e.id==='string'&&typeof e.name==='string'&&Array.isArray(e.history)&&e.day>=1&&e.day<=4&&e.sets>=1&&e.rest>=0)&&(s.activityImports===undefined||(Array.isArray(s.activityImports)&&s.activityImports.every(validActivityImport)))&&(s.dismissedActivityImports===undefined||(Array.isArray(s.dismissedActivityImports)&&s.dismissedActivityImports.every(id=>typeof id==='string')))&&(s.cardio===undefined||(Array.isArray(s.cardio)&&s.cardio.every(validCardio)))&&Array.isArray(s.workouts)&&s.workouts.every(w=>typeof w.id==='string'&&typeof w.entries==='object'&&w.entries!==null&&Array.isArray(w.order));}
+export function validExercise(v:unknown):v is Exercise {
+ if(!v||typeof v!=='object')return false;
+ const e=v as Exercise;
+ return typeof e.id==='string'&&typeof e.name==='string'&&Array.isArray(e.history)
+  &&Number.isInteger(e.day)&&e.day>=1&&e.day<=4&&Number.isInteger(e.order)&&e.order>=1
+  &&Number.isInteger(e.sets)&&e.sets>=1&&Number.isFinite(e.rest)&&e.rest>=0
+  &&typeof e.weightKind==='string'&&typeof e.prescription==='string'
+  &&Number.isFinite(e.minReps)&&e.minReps>=1&&Number.isFinite(e.maxReps)&&e.maxReps>=e.minReps
+  &&Number.isFinite(e.progressionAt)&&e.progressionAt>=1;
+}
+const validPlan=(v:unknown):v is Exercise[]=>Array.isArray(v)&&v.length>0&&v.every(validExercise)&&new Set(v.map(e=>e.id)).size===v.length;
+export function validState(v:unknown):v is State {
+ if(!v||typeof v!=='object')return false;
+ const s=v as State;
+ return s.version===1&&Number.isInteger(s.nextDay)&&s.nextDay>=1&&s.nextDay<=4&&validPlan(s.plan)
+  &&(s.trainingBlock===undefined||validTrainingBlock(s.trainingBlock))
+  &&(s.basePlan===undefined||validPlan(s.basePlan))&&(s.focusPlan===undefined||validPlan(s.focusPlan))
+  &&(s.trainingBlock?.phase!=='focus'||!!s.basePlan)
+  &&(s.activityImports===undefined||(Array.isArray(s.activityImports)&&s.activityImports.every(validActivityImport)))
+  &&(s.dismissedActivityImports===undefined||(Array.isArray(s.dismissedActivityImports)&&s.dismissedActivityImports.every(id=>typeof id==='string')))
+  &&(s.cardio===undefined||(Array.isArray(s.cardio)&&s.cardio.every(validCardio)))
+  &&Array.isArray(s.workouts)&&s.workouts.every(w=>!!w&&typeof w.id==='string'&&typeof w.entries==='object'&&w.entries!==null&&Array.isArray(w.order)
+   &&(w.exercises===undefined||(validPlan(w.exercises)&&w.order.every(id=>w.exercises!.some(e=>e.id===id)))));
+}
+
+export function allExercises(s:State):Exercise[] {
+ const exercises=new Map<string,Exercise>();
+ for(const e of [...s.plan,...s.basePlan??[],...s.focusPlan??[],...s.workouts.flatMap(w=>w.exercises??[])]){
+  if(!exercises.has(e.id))exercises.set(e.id,e);
+ }
+ return [...exercises.values()];
+}
+export function workoutExercises(s:State,w:Workout):Exercise[] {
+ return w.exercises??w.order.flatMap(id=>allExercises(s).filter(e=>e.id===id));
+}
+export function editExercise(s:State,id:string,patch:Partial<Pick<Exercise,'name'|'rest'>>):State {
+ const edit=(exercises:Exercise[])=>exercises.map(e=>e.id===id?{...e,...patch}:e);
+ return {...s,plan:edit(s.plan),workouts:s.workouts.map(w=>w.id===s.activeId&&w.exercises?{...w,exercises:edit(w.exercises)}:w)};
+}
+export function estimatedReps(point:{weight?:number;reps:number},increment=2.5):number|undefined {
+ if(!point.weight||point.weight<=0||!Number.isFinite(point.weight)||!Number.isFinite(point.reps)||point.reps<1||!Number.isFinite(increment)||increment<=0)return;
+ const reps=Math.floor(30*(point.weight*(1+point.reps/30)/(point.weight+increment)-1));
+ return Number.isFinite(reps)&&reps>=1?reps:undefined;
+}
 
 export const setVolume=(p:{weight?:number;reps:number})=>p.weight===undefined?undefined:p.weight*p.reps;
 export function workoutSummary(s:State,w:Workout){
  const prior={...s,workouts:s.workouts.filter(other=>Date.parse(other.startedAt)<Date.parse(w.startedAt)&&other.id!==w.id)};
- const improvements=w.order.flatMap(id=>{const e=w.entries[id],previous=lastPoint(prior,id),ex=s.plan.find(ex=>ex.id===id);
+ const improvements=w.order.flatMap(id=>{const e=w.entries[id],previous=lastPoint(prior,id),ex=workoutExercises(s,w).find(ex=>ex.id===id);
   if(!ex||e.status==='skipped'||e.reps===undefined||e.weight===undefined||!previous||previous.weight===undefined)return [];
   const volume=e.reps*e.weight,old=previous.reps*previous.weight;
   return volume>old?[{id,name:ex.name,delta:volume-old}]:[];
@@ -88,7 +132,7 @@ export function activitySessions(state:State):ActivitySession[]{
  }));
  const recorded=new Set(sessions.map(s=>s.date.toDateString()));
  const imported=new Map<string,ActivitySession>();
- for(const ex of [...state.plan,...state.archive??[]]){
+ for(const ex of [...allExercises(state),...state.archive??[]]){
   for(const point of ex.history){
    if(!point.date)continue;
    const date=observationDate(point.date);
@@ -154,7 +198,7 @@ export function mergeActivityImports(s:State,items:unknown):State {
 export function recoverWorkoutBackups(s:State,backups:State[]):State {
  const dates=new Set((s.activityImports??[]).filter(item=>item.kind==='strength').map(item=>item.date));
  const workouts=[...s.workouts],ids=new Set(workouts.map(w=>w.id));
- const planIds=new Set(s.plan.map(e=>e.id));
+ const planIds=new Set(allExercises(s).map(e=>e.id));
  for(const backup of backups){
   for(const w of backup.workouts){
    if(!w.finishedAt||ids.has(w.id)||!dates.has(localDate(new Date(w.startedAt)))||!w.order.every(id=>planIds.has(id)))continue;

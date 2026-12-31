@@ -83,9 +83,9 @@ Only matching dates are merged into existing local plan histories on login or re
 ## Compact training and cardio
 
 The set indicators sit to the left of a small first-set volume sparkline containing the last
-seven observations for the same exercise, repetition range and weight convention. The active
-workout is excluded from that comparison. Missing weights leave gaps rather than estimated volumes.
-The rest countdown and skip button remain visible in the header across tabs; the timer disappears
+seven observations for the same exercise, repetition range and weight convention. The first recorded set of the active
+workout appears immediately in that comparison; later set completions add no points. Missing weights leave gaps rather than estimated volumes.
+The rest countdown and stop button remain visible in the header across tabs; the timer disappears
 at zero. The history chart plots only weight and volume; repetitions appear in point details.
 
 Activity is a calendar with two summary cards: total sessions and weekly averages for strength
@@ -103,10 +103,10 @@ The month input fills the same width as the cards. The mobile viewport locks zoo
 allows scrolling without pinch zoom, and Safari gesture events are suppressed. Form controls
 use mobile-safe font sizes to avoid automatic focus zoom.
 
-The default icon is the standalone dumbbell, inspired by the warm illustration style in
-[FlolesJournal](https://github.com/AchillesGit/FlolesJournal). The two proposals are in `design/`.
-Header, favicon, Apple touch icon, notifications and PWA manifest use matching PNG assets;
-a separate padded maskable asset protects the illustration when launchers crop the icon.
+The app icon is a flat lime dumbbell on the app’s dark green background. The original vector
+is `public/icon.svg`; `scripts/render-icons.mjs` renders matching PNG assets for the header,
+favicon, Apple touch icon, notifications and PWA manifest. A padded maskable asset keeps
+the dumbbell inside the launcher safe area. The older illustration proposals remain in `design/`.
 An existing iOS home-screen shortcut may need to be added again to refresh its saved icon.
 
 The active exercise card has no defer or skip actions. Early finish and discard remain in the header menu.
@@ -145,6 +145,44 @@ Before replacing a divergent older cloud snapshot, the app retains up to three c
 under the per-account `weiter-cloud-backups-*` browser storage key. New installations
 restore the cloud state. Incomparable edits require an explicit choice under Mehr;
 the confirmation uploads this device's state after retaining the cloud copy.
-Ordinary successful saves are silent. A small warning remains during failures and
-clears after recovery. Browser backups are local to that browser; JSON export remains
+Ordinary successful saves are silent. A small warning appears after three consecutive failed attempts and
+clears after recovery. Slow requests in flight do not count as failures; revision conflicts
+remain immediately visible. Browser backups are local to that browser; JSON export remains
 available for a separate backup.
+
+
+## Focus blocks and mobile tracking
+
+The first focus block is offered after the next tracked completion of day 4, so the existing
+four-day training phase can finish its current cycle. This introductory rule is persisted once;
+restoring or reopening does not recount old workouts. The offer can be postponed and remains
+under **Mehr**. Subsequent base phases offer a block after eight cycles. Each regular cycle
+requires a tracked completed session for each of days 1–4; repeating a day does not count twice.
+Discarded and entirely untracked sessions do not count. A focus block lasts six cycles, then
+returns to the original base plan. An early return under **Mehr** resets the base cycle counter.
+Manual changes require no active workout and start at day 1.
+
+The focus plan retains seven exercises and 21 sets per day for the existing three-set plan.
+Day 3 shoulder press becomes cable lateral raise, day 3's second leg-extension position becomes
+rope crunches, and day 4 triceps press-down becomes machine reverse fly. Replacement exercises
+use 3 × 10–20 at 1–0 RIR and retain the original position's rest. Rows, both curl positions and
+overhead triceps work remain. The existing lat pulldown comes first on days 1 and 3.
+Base and focus plans, counters and per-workout exercise snapshots travel with local storage,
+JSON exports and the existing cloud JSON state, without a schema migration. Replacement IDs
+keep different exercises' performances separate. Completed sessions keep their own exercise
+names and prescriptions after switching back. Recovery replays deterministic block counters
+when reconciling an interrupted upload; unrelated plan edits still require conflict resolution.
+
+The weight-increase hint includes a conservative Epley estimate for the existing +2.5 kg step,
+without changing the entered load or reps. Zero-weight and invalid estimates are omitted.
+The header pause control is a stop square and the workout menu closes on an outside pointer,
+Escape or an action. The history chart selects the nearest observation from a tap anywhere
+across the plot height and includes 44 px navigation controls. Scroll gestures do not select.
+
+Validation: `npm test` includes block lifecycle, compatibility, history and sync recovery cases.
+`npm run build` checks TypeScript and the production bundle. The optional
+`scripts/check-mobile.mjs` uses Playwright and a local development server at port 5175 with
+fabricated data at 320, 375 and 430 px. `scripts/check-sync.mjs` verifies the live synchronization hook with simulated failures and
+recovery. All browser scripts accept `PLAYWRIGHT_MODULE` and
+`CHROMIUM_PATH` to use an existing installation. These checks do not replace testing an installed
+iPhone PWA's icon refresh and real touch behavior.

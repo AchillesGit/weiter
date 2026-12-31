@@ -120,3 +120,10 @@ html{touch-action:pan-x pan-y}
 
 
 .sync-warning{padding:10px 12px;margin:0 0 16px;border:1px solid #806c3d;border-radius:10px;background:#30291a;color:#e5cd94;font-size:12px;line-height:1.5}
+
+/* Whole-chart selection and comfortable mobile controls. */
+.point-navigation{display:flex;align-items:center;justify-content:space-between;gap:12px;color:var(--muted);font-size:12px;margin:12px 0}
+.point-navigation button{min-width:48px;min-height:44px;background:var(--surface);border:1px solid var(--border);border-radius:10px;font-size:20px;color:var(--accent)}
+.block-panel{border:1px solid #405039;border-radius:17px;background:#19231b;padding:18px;margin-bottom:20px;display:grid;gap:12px}
+.block-panel .card-top{flex-wrap:wrap;gap:8px}.block-panel p{font-size:12px}.block-panel small{font-size:11px;color:var(--muted)}
+.block-panel .primary{min-height:48px}.block-panel .text{margin:0}.header-timer{width:auto;min-width:100px;justify-content:center}

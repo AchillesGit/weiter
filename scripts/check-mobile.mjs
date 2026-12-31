@@ -1,0 +1,81 @@
+import assert from 'node:assert/strict';
+import {readFile,mkdir} from 'node:fs/promises';
+const {chromium}=await import(process.env.PLAYWRIGHT_MODULE||'playwright');
+const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',headless:true,args:['--no-sandbox']});
+const output=new URL('../.checks/',import.meta.url).pathname;
+await mkdir(output,{recursive:true});
+const plan=JSON.parse(await readFile(new URL('../src/demo-plan.json',import.meta.url),'utf8'));
+const errors=[];
+try {
+ for(const width of [320,375,430]){
+  const context=await browser.newContext({viewport:{width,height:900},isMobile:true,hasTouch:true,deviceScaleFactor:1});
+  const page=await context.newPage();
+  page.on('pageerror',e=>errors.push(String(e)));
+  await page.route('https://htziqaxhhlcihknmjxzo.supabase.co/**',route=>route.abort());
+  await page.goto('http://127.0.0.1:5175/?demo=1');
+  await page.getByRole('button',{name:'Training starten'}).waitFor();
+  await page.getByRole('button',{name:'Training starten'}).click();
+  const spark=page.locator('.volume-sparkline svg');
+  const beforeSpark=await spark.getAttribute('aria-label');
+  await page.getByRole('textbox',{name:'Gewicht in Kilogramm',exact:true}).fill('32,5');
+  await page.getByRole('textbox',{name:'Wiederholungen',exact:true}).fill('12');
+  await page.getByRole('button',{name:'Speichern & Pause'}).click();
+  assert.notEqual(await spark.getAttribute('aria-label'),beforeSpark);
+  assert.match(await spark.getAttribute('aria-label'),/, 390$/);
+  await page.getByRole('button',{name:'Pause beenden'}).waitFor();
+  assert.equal(await page.locator('.header-timer > svg').count(),0);
+  await page.getByRole('button',{name:'Pause beenden'}).click();
+  assert.equal(await page.locator('.header-timer').count(),0);
+  const menu=page.locator('.workout-menu');
+  await page.getByLabel('Trainingsoptionen').click();
+  assert.equal(await menu.evaluate(e=>e.open),true);
+  await page.locator('.exercise-card h2').click();
+  assert.equal(await menu.evaluate(e=>e.open),false);
+  await page.getByLabel('Trainingsoptionen').click();
+  await page.getByRole('button',{name:'Training beenden',exact:true}).click();
+  assert.equal(await menu.evaluate(e=>e.open),false);
+  await page.getByRole('button',{name:'Weitertrainieren',exact:true}).click();
+  await page.getByRole('button',{name:'Verlauf',exact:true}).click();
+  const chart=page.locator('.chart');
+  const grid=await chart.locator('.recharts-cartesian-grid').boundingBox();
+  assert.ok(grid?.width);
+  await page.touchscreen.tap(grid.x+grid.width*.6,grid.y+grid.height*.1);
+  await page.locator('.point-details').waitFor();
+  await page.getByRole('button',{name:'Nächster Datenpunkt'}).click();
+  await page.screenshot({path:output+`history-${width}.png`,fullPage:true});
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'horizontal overflow');
+  await page.locator('h1').click();assert.equal(await page.locator('.point-details').count(),0);
+  await context.close();
+ }
+ // Resume a pre-upgrade active day 4; the first offer must appear on finishing it.
+ const context=await browser.newContext({viewport:{width:375,height:900}});
+ const page=await context.newPage();page.on('pageerror',e=>errors.push(String(e)));
+ await page.route('https://htziqaxhhlcihknmjxzo.supabase.co/**',route=>route.abort());
+ const order=plan.filter(e=>e.day===4).map(e=>e.id);
+ const legacy={version:1,nextDay:4,plan,activeId:'legacy',workouts:[{id:'legacy',day:4,startedAt:new Date().toISOString(),current:order[0],order,entries:Object.fromEntries(order.map(id=>[id,{setsDone:0,status:'open'}]))}]};
+ await page.addInitScript(s=>localStorage.setItem('weiter-state-v1',JSON.stringify(s)),legacy);
+ await page.goto('http://127.0.0.1:5175/');
+ await page.getByRole('button',{name:'Speichern & Pause'}).click();
+ await page.getByLabel('Trainingsoptionen').click();await page.getByRole('button',{name:'Training beenden',exact:true}).click();
+ await page.getByRole('button',{name:'Training abschließen',exact:true}).click();
+ await page.getByRole('button',{name:'Fertig',exact:true}).click();
+ await page.getByRole('button',{name:'Schwächenblock starten',exact:true}).click();
+ await page.getByRole('heading',{name:'Schwächenblock',exact:true}).waitFor();
+ await page.screenshot({path:output+'focus-375.png',fullPage:true});
+ const state=await page.evaluate(()=>JSON.parse(localStorage.getItem('weiter-state-v1')));
+ assert.equal(state.trainingBlock.phase,'focus');assert.equal(state.trainingBlock.cycles,0);
+ // Reload must restore focus, not the one-time introductory rule.
+  await page.close();
+ const resumed=await context.newPage();
+ await resumed.route('https://htziqaxhhlcihknmjxzo.supabase.co/**',route=>route.abort());
+ // The context init script above is page-specific, so the persisted state is retained.
+ await resumed.goto('http://127.0.0.1:5175/');
+ await resumed.getByRole('heading',{name:'Schwächenblock',exact:true}).waitFor();
+ await resumed.getByRole('button',{name:'Mehr',exact:true}).click();
+ resumed.on('dialog',dialog=>dialog.accept());
+ await resumed.getByRole('button',{name:'Zum Basisplan zurückkehren'}).click();
+ await resumed.getByRole('heading',{name:'Basistraining',exact:true}).waitFor();
+ await context.close();
+ assert.deepEqual(errors,[]);
+ console.log('Mobile checks passed: 320, 375 and 430 px; live chart, timer, menu, history selection, legacy entry and persisted block switch.');
+} finally {await browser.close();}

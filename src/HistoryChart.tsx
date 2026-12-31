@@ -5,10 +5,13 @@ import {observationDate,pointLabel,setVolume,type Point} from './domain';
 export function HistoryChart({points}:{points:Point[]}){
  const chart=useRef<HTMLDivElement>(null);
  const [selected,setSelected]=useState<number>();
+ const touch=useRef<{x:number;y:number;moved:boolean}|undefined>(undefined);
+ const signature=JSON.stringify(points);
+ useEffect(()=>setSelected(undefined),[signature]);
  useEffect(()=>{
   function handleClick(event:MouseEvent){
    if(!(event.target instanceof Element))return;
-   if(!chart.current?.contains(event.target)||!event.target.closest('.recharts-line-dot,.point-details'))setSelected(undefined);
+   if(!chart.current?.contains(event.target))setSelected(undefined);
   }
   function handleKey(event:KeyboardEvent){if(event.key==='Escape')setSelected(undefined);}
   document.addEventListener('click',handleClick,true);
@@ -29,7 +32,18 @@ export function HistoryChart({points}:{points:Point[]}){
     }
    }}/>;
  };
- return <div ref={chart} className="chart" aria-label="Gewicht und Satzvolumen im Verlauf">
+ return <div ref={chart} className="history-chart" aria-label="Gewicht und Satzvolumen im Verlauf">
+  <div className="chart" onPointerDown={event=>{touch.current={x:event.clientX,y:event.clientY,moved:false};}}
+   onPointerMove={event=>{if(touch.current&&Math.hypot(event.clientX-touch.current.x,event.clientY-touch.current.y)>10)touch.current.moved=true;}}
+   onPointerCancel={()=>{touch.current=undefined;}}
+   onPointerUp={event=>{
+    const start=touch.current;touch.current=undefined;
+    if(!start||start.moved||Math.hypot(event.clientX-start.x,event.clientY-start.y)>10||event.button!==0||!data.length)return;
+    if(event.target instanceof Element&&event.target.closest('.point-details,.history-dot'))return;
+    const plot=chart.current?.querySelector('.recharts-cartesian-grid')?.getBoundingClientRect();
+    if(!plot?.width)return;
+    setSelected(Math.max(0,Math.min(data.length-1,Math.round((event.clientX-plot.left)/plot.width*Math.max(1,data.length-1)))));
+   }}>
   <ResponsiveContainer width="100%" height="100%"><LineChart accessibilityLayer={false} data={data} margin={{top:15,right:10,left:data.some(p=>p.weight!==undefined)?-20:12,bottom:10}}>
    <CartesianGrid vertical={false} stroke="#303b34"/>
    <XAxis dataKey="x" type="number" scale="linear" domain={[0,Math.max(1,data.length-1)]} hide/>
@@ -43,5 +57,11 @@ export function HistoryChart({points}:{points:Point[]}){
    <span>Gewicht: {point.weight?.toLocaleString('de-DE')??'–'} kg</span>
    <span>Satzvolumen: {point.volume?.toLocaleString('de-DE')??'–'}</span>
    <span>Wiederholungen: {point.reps}</span></div>}
+  </div>
+  {data.length>0&&<div className="point-navigation" role="group" aria-label="Datenpunkte auswählen">
+   <button aria-label="Vorheriger Datenpunkt" disabled={selected===0} onClick={()=>setSelected(selected===undefined?data.length-1:Math.max(0,selected-1))}>←</button>
+   <span>{selected===undefined?'Tippe ins Diagramm':`Eintrag ${selected+1} von ${data.length}`}</span>
+   <button aria-label="Nächster Datenpunkt" disabled={selected===data.length-1} onClick={()=>setSelected(selected===undefined?0:Math.min(data.length-1,selected+1))}>→</button>
+  </div>}
  </div>;
 }

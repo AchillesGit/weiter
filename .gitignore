@@ -9,3 +9,6 @@ src/dev-plan.local.json
 .env
 .env.*
 !.env.example
+
+# Fabricated-data UI verification captures
+.checks/

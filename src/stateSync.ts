@@ -1,3 +1,4 @@
+import {advanceTrainingBlock,withTrainingBlock} from './trainingBlock';
 import {initial,mergeActivityImports,recoverWorkoutBackups,validState,withHistoryDates,type Exercise,type State} from './domain';
 
 export type RemoteState={data:State;revision:number};
@@ -9,7 +10,15 @@ export function stateFingerprint(state:unknown):string {
 // Only adopt it automatically when every cloud workout and recorded set survives.
 export function advancesCloud(local:State,remote:State):boolean {
  const stable=(s:State)=>{const {workouts,activeId,timer,nextDay,...rest}=s;return rest;};
- if(stateFingerprint(stable(local))!==stateFingerprint(stable(remote)))return false;
+ // Replay only deterministic completion counters. An independent plan edit or
+ // manual block switch must still conflict, rather than disappear in a retry.
+ let expected=withTrainingBlock(remote);
+ for(const w of local.workouts){
+  if(w.finishedAt&&!remote.workouts.find(old=>old.id===w.id)?.finishedAt){
+   expected=advanceTrainingBlock({...expected,activeId:undefined},w);
+  }
+ }
+ if(stateFingerprint(stable(withTrainingBlock(local)))!==stateFingerprint(stable(expected)))return false;
  return remote.workouts.every(old=>{
   const next=local.workouts.find(w=>w.id===old.id);
   if(!next||next.startedAt!==old.startedAt||next.day!==old.day)return false;
@@ -47,14 +56,14 @@ export function prepareCloudState(local:State|undefined,remote:RemoteState|null,
  const conflict=!!(local&&!emptyLocal&&remote&&!importOnly&&knownRevision!==remote.revision&&lastSaved!==stateFingerprint(local)&&lastSaved!==JSON.stringify(local)&&stateFingerprint(local)!==stateFingerprint(remote.data)&&!preferCloud&&!preferLocal&&!localAdvances);
  let state=local??initial(seed.plan);
  if(remote&&!importOnly&&!preferLocal&&(!local||emptyLocal||preferCloud||(!conflict&&!localAdvances&&knownRevision!==remote.revision)))state=remote.data;
- state={...state,plan:withHistoryDates(state.plan,seed.plan),archive:seed.archive??state.archive};
+ state={...state,plan:withHistoryDates(state.plan,seed.plan),basePlan:state.basePlan?withHistoryDates(state.basePlan,seed.plan):undefined,archive:seed.archive??state.archive};
  if(importOnly&&remote){
   const localDates=new Set((state.cardio??[]).map(c=>c.date));
   state={...state,cardio:[...(state.cardio??[]),...(remote.data.cardio??[]).filter(c=>!localDates.has(c.date))],dismissedActivityImports:[...new Set([...(state.dismissedActivityImports??[]),...(remote.data.dismissedActivityImports??[])])]};
  }
  state=mergeActivityImports(state,remote?.data.activityImports);
  const {activityImportOnly:_,...ready}=recoverWorkoutBackups(state,backups);
- return {state:ready as State,conflict};
+ return {state:withTrainingBlock(ready as State),conflict};
 }
 
 // One writer per signed-in session. New edits queue behind an in-flight snapshot.
