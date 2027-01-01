@@ -63,12 +63,35 @@ header{margin-bottom:26px}.page-heading{margin-bottom:22px}.page-heading h1{font
 
 .month-picker{display:grid;margin-top:8px;width:100%;max-width:none;grid-template-columns:minmax(0,1fr)}
 .month-picker input,.month-picker span{grid-area:1/1}
-.month-picker input{width:100%;margin:0;min-height:46px;color:#dbe8d5}
+.month-picker input{width:auto;justify-self:stretch;margin:0;min-height:46px;color:#dbe8d5}
 .month-picker span{pointer-events:none;align-self:center;z-index:1;margin:2px 44px 2px 3px;padding:10px;background:var(--surface);color:#dbe8d5;font-size:13px}
 .month-picker input:focus+span{display:none}
 
-/* Compact session header and first-set history. */
-header{gap:10px;position:sticky;top:env(safe-area-inset-top,0px);z-index:35;background:#101513;padding:10px 0;margin-top:-10px}
+/* Keep page gestures vertical. Only the exercise strip scrolls sideways. */
+html {
+ overflow-x: hidden;
+ overscroll-behavior: none;
+ touch-action: pan-y;
+}
+/* Keep transient overflow during chart resizing out of the page scroll range. */
+#root { overflow-x: clip; }
+.timeline {
+ touch-action: pan-x pan-y;
+ overscroll-behavior-x: none;
+}
+
+/* Extend the sticky background to both edges, keeping the controls aligned with the cards. */
+header {
+ --gutter: calc(50vw - 50%);
+ gap: 10px;
+ position: sticky;
+ top: 0;
+ z-index: 35;
+ background: #101513;
+ margin-inline: calc(-1 * var(--gutter));
+ margin-top: -10px;
+ padding: calc(10px + env(safe-area-inset-top, 0px)) var(--gutter) 10px;
+}
 .brand{flex-shrink:0}.brand-icon{object-fit:cover;transform:none;border-radius:11px;background:#fff4dc}
 .header-timer{width:128px;margin-left:auto;position:relative;display:flex;align-items:center;gap:6px;border:1px solid #485d38;border-radius:11px;background:#24341e;color:var(--accent);height:44px;padding:0 6px 0 10px;overflow:hidden;flex-shrink:0}
 .header-timer strong{width:5ch;text-align:center;flex-shrink:0;font-size:17px;font-variant-numeric:tabular-nums;letter-spacing:-.4px}
@@ -89,7 +112,6 @@ header{gap:10px;position:sticky;top:env(safe-area-inset-top,0px);z-index:35;back
 .chart{position:relative}.chart .point-details{position:absolute;top:8px;right:4px;max-width:calc(100% - 8px);pointer-events:auto}.history-dot{cursor:pointer;outline:none}.history-dot:focus-visible{stroke:#fff;stroke-width:3}
 
 /* Calendar activity editing stays inline, without a separate form or list. */
-html{touch-action:pan-x pan-y}
 .month-picker input{min-width:0;max-width:100%;font-size:16px;box-sizing:border-box}
 .month-picker span{font-size:16px}
 .activity-stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
@@ -114,7 +136,7 @@ html{touch-action:pan-x pan-y}
 .calendar-day-action button{display:flex;align-items:center;justify-content:center;gap:6px;border:1px solid #496181;border-radius:10px;background:#253345;color:#bbd2f7;min-height:44px;padding:10px 12px;font-size:12px;white-space:nowrap}
 .calendar-day-action button.remove-cardio{background:transparent;border-color:#3e4c5d;color:#abc0dd}
 @media(max-width:360px){.activity-stats>div{padding:15px 12px}.activity-stats .muted{font-size:11px}.calendar-day-action button{padding:10px 8px;font-size:11px}.calendar-day-action>span{font-size:11px}}
-@media(max-width:650px){.select-label select{font-size:16px}}
+@media(max-width:650px),(pointer:coarse){.select-label select{font-size:16px}}
 
 .calendar-card .section-title{margin-top:0}.calendar-day-action{scroll-margin-bottom:110px}
 

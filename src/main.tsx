@@ -53,9 +53,16 @@ function App(){
  useEffect(()=>{const row=timelineRef.current;const active=row?.querySelector<HTMLElement>('.active');if(row&&active)row.scrollTo({left:row.scrollLeft+active.getBoundingClientRect().left-row.getBoundingClientRect().left,behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});},[workout?.current,workout?.order.join(','),tab]);
  useEffect(()=>{
   const preventZoom=(event:Event)=>event.preventDefault();
+  // Safari can ignore viewport scale limits. Leave single-finger scrolling native.
+  const preventPinch=(event:TouchEvent)=>{if(event.touches.length>1&&event.cancelable)event.preventDefault();};
+  document.addEventListener('touchstart',preventPinch,{passive:false});
   document.addEventListener('gesturestart',preventZoom,{passive:false});
   document.addEventListener('gesturechange',preventZoom,{passive:false});
-  return ()=>{document.removeEventListener('gesturestart',preventZoom);document.removeEventListener('gesturechange',preventZoom);};
+  return ()=>{
+   document.removeEventListener('touchstart',preventPinch);
+   document.removeEventListener('gesturestart',preventZoom);
+   document.removeEventListener('gesturechange',preventZoom);
+  };
  },[]);
  function showFinished(next:State){if(s?.activeId&&!next.activeId){setSummary(next.workouts.find(w=>w.id===s.activeId));setEdit(false);}setState(next);}
  useEffect(()=>{if(!state&&import.meta.env.DEV&&new URLSearchParams(location.search).has('demo'))import('./demo-plan.json').then(m=>setState(withTrainingBlock(initial(m.default as Exercise[]))));},[]);
